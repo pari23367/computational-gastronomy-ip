@@ -1,0 +1,920 @@
+[
+  {
+    "product_name": "Nocciolata",
+    "raw_text": "raw sugar, hazelnut paste 18,5%, sunflower oil, skimmed milk powder, low-fat cocoa powder 6,5%, cocoa butter, emulsifier: soy lecithin, vanilla extract",
+    "parsed": {
+      "code": "8052575090230",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "raw sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut paste",
+          "percent": 18.5,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "low-fat cocoa powder",
+          "percent": 6.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "soy lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Nutella Plant-Based",
+    "raw_text": "sugar, palm oil, hazelnuts 13%, chickpeas, fat-reduced cocoa powder 7,4%, rice syrup powder, lecithins [soya], salt, flavourings,",
+    "parsed": {
+      "code": "8000500426494",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "palm oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "chickpeas",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat-reduced cocoa powder",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "rice syrup powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lecithins (soya)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "salt",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavourings",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Nutella",
+    "raw_text": "Sugar, vegetable fat (palm), hazelnuts (13%), skimmed milk powder (8.7%), fat-reduced cocoa powder (7.4%), emulsifier: lecithins (soya), flavouring (vanillin).",
+    "parsed": {
+      "code": "80135876",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable fat (palm)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": 8.7,
+          "is_allergen": false
+        },
+        {
+          "name": "fat-reduced cocoa powder",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "lecithins (soya)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavouring (vanillin)",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Hazelnut Based Chocolate Spread",
+    "raw_text": "cane sugar, hazelnuts (13%), sunflower oil, lean cocoa, skimmed milk powder, milk fat, cocoa butter, emulsifier: sunflower lecithin,",
+    "parsed": {
+      "code": "3700214618240",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "cane sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lean cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk fat",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Haselnusscreme",
+    "raw_text": "sugar, sunflower oil (28%), whey powder (from milk), hazelnut mass (5%), low fat cocoa powder, skimmed milk powder, cocoa butter, emulsifier (sunflower lecithins), salt, flavours,",
+    "parsed": {
+      "code": "7622201127206",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": 28.0,
+          "is_allergen": false
+        },
+        {
+          "name": "whey powder (from milk)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut mass",
+          "percent": 5.0,
+          "is_allergen": false
+        },
+        {
+          "name": "low fat cocoa powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower lecithins",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "salt",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavours",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Hazelnut Chocolate Spread (Bonne Maman)",
+    "raw_text": "Sugar, hazelnuts 20%, vegetable oils (sunflower, rapeseed), skimmed milk powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "parsed": {
+      "code": "3608580088486",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 20.0,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable oils (sunflower, rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat reduced cocoa powder",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Bonne Maman Hazelnut Chocolate Spread",
+    "raw_text": "sugar, _hazelnuts_ 20%, vegetable oils (sunflower, rapeseed), skimmed _milk_ powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "parsed": {
+      "code": "3608580118886",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 20.0,
+          "is_allergen": true
+        },
+        {
+          "name": "vegetable oils (sunflower, rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "fat reduced cocoa powder",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Allergens marked inline via underscores per OFF convention (_hazelnuts_, _milk_), not a separate 'contains' statement."
+    }
+  },
+  {
+    "product_name": "Hazelnut Spread With Cocoa (Ferrero Rocher/Nutella)",
+    "raw_text": "sugar, modified palm oil, hazelnuts, skimmed milk powder, cocoa, Soy and/or sunflower lecithin vanillin, contains: hazelnuts, milk, soy",
+    "parsed": {
+      "code": "0062020000842",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "modified palm oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "soy and/or sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanillin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [
+        "hazelnuts",
+        "milk",
+        "soy"
+      ],
+      "allergens_may_contain": [],
+      "notes": "Ingredient list ends with an explicit 'contains:' allergen statement, separate from the ingredient list itself."
+    }
+  },
+  {
+    "product_name": "Chocolate Hazelnut Spread (Pip & Nut)",
+    "raw_text": "Californian Almonds (39.2%), Hazelnuts (24%), Sunflower Seeds, Agave Syrup, Cocoa Mass (7%), Vegetable Oils (Coconut, Shea, Rapeseed), Sea Salt. ALLERGY ADVICE:",
+    "parsed": {
+      "code": "5060367182424",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Californian Almonds",
+          "percent": 39.2,
+          "is_allergen": false
+        },
+        {
+          "name": "Hazelnuts",
+          "percent": 24.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Sunflower Seeds",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Agave Syrup",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Mass",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Vegetable Oils (Coconut, Shea, Rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Sea Salt",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Field is truncated right after 'ALLERGY ADVICE:' — the actual allergy statement is missing, but the ingredient list itself is complete and usable."
+    }
+  },
+  {
+    "product_name": "Creamy Chocolate and hazelnut butter (plants)",
+    "raw_text": "Hazelnuts (39.1%), Almonds (39.1%), Cocoa Mass (9%), Agave Syrup, Cocoa Butter, Rapeseed Oil, Sea Salt",
+    "parsed": {
+      "code": "5060482842418",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Hazelnuts",
+          "percent": 39.1,
+          "is_allergen": false
+        },
+        {
+          "name": "Almonds",
+          "percent": 39.1,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Mass",
+          "percent": 9.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Agave Syrup",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Sea Salt",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Hazelnut Chocolate Spread (Tesco)",
+    "raw_text": "Sugar, Rapeseed Oil, _Hazelnut_ (13%), Palm Oil, Fat Reduced Cocoa Powder (7%), Dried Skimmed _Milk_, Whey Powder (_Milk_), Maltodextrin, Emulsifier (Sunflower Lecithins), Flavouring.",
+    "parsed": {
+      "code": "5051898971137",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Hazelnut",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "Palm Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Fat Reduced Cocoa Powder",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Dried Skimmed Milk",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "Whey Powder (Milk)",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "Maltodextrin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Sunflower Lecithins",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Flavouring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    }
+  },
+  {
+    "product_name": "Milk Chocolate spread (Cadbury)",
+    "raw_text": "sugar, vegetable oil (rapeseed, palm), milk chocolate crumb (milk, sugar, cocoa mass) 7%, dried whole milk, fat reduced cocoa, dried whey (from milk), emulsifier (soy lecithin), flavoring,",
+    "parsed": {
+      "code": "5000183501108",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable oil (rapeseed, palm)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk chocolate crumb (milk, sugar, cocoa mass)",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "dried whole milk",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat reduced cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "dried whey (from milk)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "soy lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavoring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "'milk chocolate crumb' has its own parenthetical sub-ingredient breakdown; kept as one compound entry per the schema's 'as literally printed' rule rather than decomposed."
+    }
+  },
+  {
+    "product_name": "Chocolate spread (Palmary)",
+    "raw_text": "Sugar, vegetable fat, cocoa powder, whey powder, milk powder, Hazelnut paste, food additive: Emulsifier (soy lecithin SIN322 ), artificial flavor Hazelnut, vanillin. This product contains allergenic ingredients such as hazelnut paste and milk.",
+    "parsed": {
+      "code": "6133414001173",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable fat",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "whey powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Hazelnut paste",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "soy lecithin SIN322",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "artificial flavor Hazelnut",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanillin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [
+        "hazelnut paste",
+        "milk"
+      ],
+      "allergens_may_contain": [],
+      "notes": "'Contains' statement uses 'such as' phrasing — weaker/less obviously exhaustive than a plain 'contains: X, Y' list; exhaustiveness here is genuinely ambiguous."
+    }
+  },
+  {
+    "product_name": "Chocca chocolate spread (Meridian)",
+    "raw_text": "Roasted Nuts (Peanut, Cashew, Hazelnut) (62%), Sugar, Shea Nut Butter, Cocoa Powder (6%), Coconut Milk Powder, Emulsifier. Rapeseed Lecithin, Natural Flavouring.",
+    "parsed": {
+      "code": "5060132285190",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Roasted Nuts (Peanut, Cashew, Hazelnut)",
+          "percent": 62.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Shea Nut Butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Powder",
+          "percent": 6.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Coconut Milk Powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Natural Flavouring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "'Emulsifier. Rapeseed Lecithin' — the period is almost certainly a typo/OCR artifact for a colon ('Emulsifier: Rapeseed Lecithin'); read as one ingredient rather than two. This is an inference beyond a purely literal reading, flagged rather than hidden."
+    }
+  },
+  {
+    "product_name": "Hazelnut Spread (Berryhill)",
+    "raw_text": "SUGAR, VEGETABLE OIL (PALM), HAZELNUTS, COCOA (PROCESSED WITH ALKALI), SKIM MILK POWDER, WHEY POWDER, LACTOSE, EMULSIFIER: LECITHIN, NATURAL FLAVORS.\nCONTAINS: HAZELNUT, MILK, AND SOY. MAY CONTAIN OTHER TREE NUTS.",
+    "parsed": {
+      "code": "4099100146066",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "SUGAR",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "VEGETABLE OIL (PALM)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "HAZELNUTS",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "COCOA (PROCESSED WITH ALKALI)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "SKIM MILK POWDER",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "WHEY POWDER",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "LACTOSE",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "LECITHIN",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "NATURAL FLAVORS",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [
+        "hazelnut",
+        "milk",
+        "soy"
+      ],
+      "allergens_may_contain": [
+        "other tree nuts"
+      ],
+      "notes": "Clean example of the CONTAINS vs MAY CONTAIN distinction the schema separates into two fields."
+    }
+  },
+  {
+    "product_name": "Choco crema",
+    "raw_text": "ge\n6072023 1532\ncocoo\nprnunde hoy t\na adt e poit\nby anbet an",
+    "parsed": {
+      "code": "20014841",
+      "source_field": "ingredients_text",
+      "language": "unknown",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Pure OCR noise. Fragment 'cocoo' hints at a badly-scanned label, but nothing here can be faithfully parsed into an ingredient list."
+    }
+  },
+  {
+    "product_name": "Hazelnoten - Noisettes (Becel)",
+    "raw_text": "pasta with hazelnuts ingredients: sugar,lantaardige oil (rapeseed, sunflower, palm v edig hardened), hazelnut 13%, voetinga valeus wet low-fat milk pusy skimmedao powder 7%, emulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes in réc ts: sucre, huiles végétales (colza, tournesol, palmentièrement hydrogénée), noisette 13%,  poudre de lait écrémé, poudre de cacao maigre 7%, émulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix, saturated me koolydzte of which swie proteins pre salt/sel at least shelf life until: see lid",
+    "parsed": {
+      "code": "8719200194915",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Real ingredient words are buried here (sugar, hazelnut 13%, rapeseed/sunflower/palm oil) duplicated across garbled Dutch, French, and English fragments — looks like a multi-panel OCR scan. Text is corrupted enough ('lantaardige oil', 'voetinga valeus wet low-fat milk pusy skimmedao powder') that a faithful list can't be reconstructed without guessing at words. Marked unparseable rather than risk inventing a clean list from noise — exactly the kind of case a real parser needs an explicit policy for (refuse vs. best-effort with a confidence flag)."
+    }
+  },
+  {
+    "product_name": "Nutella Hazelnut Spread Pail",
+    "raw_text": "Ferrero S.p.A P.le P. Ferrero 1 - 12051 Alba (CN) Italia, stabilimento Alba Non conservare in frigorifero - Tenere lontano da fonti di calore/ Da consumarsi preferibilmente entrO il: vedi parte bassa dell'eichera Distribué en France par Ferrero France Commerciale ... [manufacturer address, distributor list across multiple countries, and storage instructions; no ingredient content]",
+    "parsed": {
+      "code": "8000500131329",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Entire field content is manufacturer address, distributor lists, and storage instructions across multiple languages — the wrong section of the label appears to have been captured into ingredients_text. Zero actual ingredient content."
+    }
+  },
+  {
+    "product_name": "Vegan cocoa spread with hazelnuts",
+    "raw_text": "of which sugars/ per 100g avá 100y",
+    "parsed": {
+      "code": "5202474090210",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "This is a fragment of a nutrition-facts table header ('of which sugars ... per 100g'), not ingredient text — the wrong part of the label appears to have been captured into this field."
+    }
+  },
+  {
+    "product_name": "Cocoa Creme (Mister Choc)",
+    "raw_text": "rapeseed, accepted palm, octopus, 2% avellanas, emulgent: lecithin de girasol, octopus (contiene leche), 5% cacao des - unservar at room temperature (18-22°c), una vez abierto, consumir en un pla de 4 meses, consume preferably before del: ver borde superior de la etiquet ingredients:, sugar, rapeseed oil, palm fat, sweet whey milk in pa s cocoa powder,  lean,  2% hazelnut, emulsifier: sunflower lecithin.",
+    "parsed": {
+      "code": "20016388",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Text has a garbled Spanish/English prefix (including the nonsensical repeated word 'octopus', likely an OCR/translation artifact) followed by what reads like a real ingredient list after the literal marker 'ingredients:'. That second part is plausibly recoverable, but has its own residual noise ('in pa s', 'cocoa powder, lean' — probably 'lean cocoa powder' reordered) and guessing at it risks putting a wrong answer into the ground truth. Marked unparseable and kept as the deliberately hard case: a real parser might reasonably attempt a low-confidence partial extraction here instead of a flat refusal — that's a genuine design decision, not a bug."
+    }
+  }
+]

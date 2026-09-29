@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Project data (fetched artifacts, not source-controlled).
+# NB: a fully-ignored "data/" would stop git from descending into it at all, which breaks
+# any attempt to un-ignore a subfolder below — so ignore data/'s direct children instead,
+# then re-include the one subfolder that holds real (non-reproducible) work.
+data/*
+!data/ground_truth/
+
+# Environment / secrets
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/

@@ -1,0 +1,8 @@
+requests
+pandas
+pyarrow
+pydantic
+instructor
+groq
+python-dotenv
+pytest

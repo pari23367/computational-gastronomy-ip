@@ -1,0 +1,396 @@
+# Personalized Healthy Food Product Recommendation — Computational Gastronomy IP
+
+Independent Project (4 credits), CoSyLab. Full project vision: [vision.md](vision.md).
+
+This repo currently covers: **Step 1** (pull one Open Food Facts category
+into a pandas DataFrame and look hard at how messy the real records are);
+the start of **Phase 1** (define the schema-locked parse target and
+hand-build a small ground truth set to benchmark a parser against later);
+and a first cut of **Phase 2**, the deterministic recommendation logic
+(filter/rank by health goal), built and tested against real fetched data
+with no LLM involved. No LLM parser is wired up yet.
+
+## Setup
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+# macOS/Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+## Usage
+
+```bash
+# 1. Fetch + flatten one category from the OFF API into data/chocolate_spreads.parquet
+python src/fetch_category.py
+
+# 2. Print data-quality diagnostics over the fetched table (read-only, no cleaning)
+python src/inspect_data.py
+
+# 3. Validate the hand-built ground truth set against the parse-target schema
+python src/validate_ground_truth.py
+
+# 4. Deterministic recommendation demo (no LLM) -- 7 scenarios, filter + rank by health goal
+python src/recommend.py
+
+# 5. Run the automated test suite for the recommendation logic
+pytest tests/ -v
+```
+
+`data/` is gitignored — raw API responses land in `data/raw/*.json`, the
+flattened table in `data/chocolate_spreads.parquet`. Re-run `fetch_category.py`
+to regenerate both from scratch. **Exception:** `data/ground_truth/` is
+tracked in git — it's hand-built annotation work, not something a script can
+regenerate.
+
+## Structure
+
+```
+src/
+  fetch_category.py       fetch one category from OFF, flatten, save
+  inspect_data.py         print data-quality diagnostics over the saved table
+  schema.py                Pydantic schema-locked parse target (no LLM wired up yet)
+  recommend.py              deterministic filter/rank/verdict logic (no LLM)
+  validate_ground_truth.py validate data/ground_truth/*.json against schema.py
+tests/
+  test_recommend.py         automated invariant/regression tests for recommend.py
+data/
+  raw/*.json                          gitignored, reproducible via fetch_category.py
+  chocolate_spreads.parquet           gitignored, reproducible via fetch_category.py
+  ground_truth/*.json                 tracked in git — hand-built, not reproducible
+```
+
+---
+
+## Data notes
+
+Category: `chocolate-spreads` (`categories_tags_en`), 500 products fetched out
+of 3855 total matching the category on Open Food Facts, 2026-08-16.
+
+**Category tag was verified, not assumed.** `categories_tags_en` was tested
+against three spellings — `"chocolate spreads"`, `"chocolate-spreads"`,
+`"Chocolate spreads"` — and all three returned the identical count (3855),
+so the filter appears to normalize case/spaces/hyphens. As a sanity check, a
+nonsense tag (`"nonsense-category-xyz"`) returned **HTTP 200 with `count: 0`**,
+not an error — a typo'd category silently returns zero results rather than
+failing loudly, so checking the count before a full fetch (as this script
+does) is the only thing that catches that.
+
+### API quirks worth knowing before building on this further
+
+- **Intermittent HTTP 503s under normal, single-client use** — not just under
+  heavy load. Every run of `fetch_category.py` hit at least one 503 that
+  succeeded on retry. Retry-with-backoff is not optional here.
+- **The `page_count` field in the response is not "total pages."** It hovers
+  near `page_size` and fluctuates run to run (observed `99` on page 1, `100`
+  on page 2, at `page_size=100`) — it looks like "items on this page," and an
+  unreliable version of that at times. Don't use it to decide when to stop
+  paginating.
+- **A page can be short without meaning the category is exhausted.** Page 1
+  returned 99/100 products; page 2 still had a full 100. The first version of
+  the fetch script stopped pagination the moment a page came back short and
+  silently under-fetched (99 rows instead of 500). Fixed by only treating a
+  **fully empty** `products` list as "no more data." Worth remembering if this
+  script is extended to pull an entire category rather than a sample.
+- **The `fields` parameter isn't strictly honored.** Requesting `nutriments`
+  also pulls back an unrequested `nutriments_estimated` block (dozens of
+  modeled micronutrient values) plus extra keys inside `nutriments` itself
+  (per-serving values, unit strings, `added-sugars`, `fiber`, ...). Harmless
+  here since we only read the six named keys out of it, but don't assume
+  `fields=` gives you exactly and only what you asked for.
+
+### Missingness (500 rows)
+
+| Column | Missing | % |
+|---|---|---|
+| labels_tags | 39 | 7.8% |
+| salt_100g | 30 | 6.0% |
+| sodium_100g | 30 | 6.0% |
+| saturated-fat_100g | 30 | 6.0% |
+| additives_tags | 25 | 5.0% |
+| sugars_100g | 23 | 4.6% |
+| product_name | 15 | 3.0% |
+| ingredients_text | 14 | 2.8% |
+| brands | 14 | 2.8% |
+| energy-kcal_100g | 13 | 2.6% |
+| proteins_100g | 11 | 2.2% |
+| code, categories_tags_en, nutrition_grades | 0 | 0.0% |
+
+Nothing catastrophic, but note the nutriment columns are independently
+missing (~6% each) rather than all-or-nothing per row — a product can have
+sugar but not salt, etc. Any downstream join across nutrients needs to handle
+that instead of assuming "has nutrition data" is one boolean.
+
+### Nutriment sanity (per 100g)
+
+| Column | min | median | max | n | flag |
+|---|---|---|---|---|---|
+| sugars_100g | 0 | 51.0 | 88 | 477 | — |
+| salt_100g | 0 | 0.11 | **117.5** | 470 | >100g/100g is physically impossible |
+| sodium_100g | 0 | 0.044 | 47 | 470 | same row as above |
+| saturated-fat_100g | 0 | 6.2 | 31 | 470 | — |
+| energy-kcal_100g | 83 | 545.6 | **2926.67** | 487 | >900 kcal/100g is physically impossible |
+| proteins_100g | 0 | 6.3 | **100** | 489 | at the ceiling — implausible for a spread, not caught by a ">100" rule |
+
+Two concrete broken records found:
+
+1. **One row has `salt_100g = 117.5` and `sodium_100g = 47`.** These are
+   *internally consistent* with each other (salt ≈ sodium × 2.5, and the
+   cross-check below found 0 rows where that ratio breaks) — but both are off
+   by roughly the same factor from a plausible value. 117.5 ÷ 100 = 1.175g
+   salt and 47 ÷ 100 = 0.47g sodium are both completely ordinary numbers for
+   a chocolate spread. Reads like a **decimal-place / ×100 scale error** at
+   the source. The takeaway: checking that two related fields agree with each
+   other is not the same as checking that either is *correct* — both can be
+   wrong together.
+2. **One row has `energy-kcal_100g = 2926.67`.** 2926.67 ÷ 4.184 ≈ 699.5 kcal
+   — a very plausible energy value for a chocolate spread once you assume the
+   number is actually **kJ written into the kcal field**. Classic OFF failure
+   mode (energy is entered as one unit and shows up mislabeled as the other).
+
+Neither row was dropped or fixed — flagged only, per the "no cleaning yet" scope.
+
+### Ingredient text: 10 raw samples
+
+Full samples are in the script output; summarizing what stood out:
+
+- **Mixed languages inside one category pull**, with no language filtering
+  applied or requested: French, English, and Spanish all appeared in the
+  10-sample draw. Any future parser needs to either handle multilingual input
+  or filter by `lang`/`lc` up front.
+- **Some French entries mark allergens with underscores inline**, e.g.
+  `_Noisettes_ 31 %, ... _Lait_ entier en poudre ... _Noix de cajou_` — that's
+  OFF's own convention for flagging allergens in the ingredient string, not
+  noise. A naive parser stripping punctuation would erase that signal.
+- **At least one row has non-ingredient text leaked into `ingredients_text`**:
+  a Spanish sample ends with `... 550 9 "Vs media ponderada del mercado
+  cremas (Nielsen Oct20)"` — looks like a stray market-research/label
+  annotation that got scraped into the field. Good concrete example of why
+  this field can't be trusted as clean natural language without validation.
+- **Accented characters are stored correctly** (verified by checking Unicode
+  code points directly, e.g. `pâte` → U+00E2 `â`) — what looked like mangled
+  `p�te`/`�mulsifiant` output while eyeballing the terminal is a Windows
+  console codepage (cp1252) display issue, not corruption in the parquet
+  file or raw JSON. Don't chase this as a data bug.
+
+### Downstream usability
+
+| Condition | Count | % |
+|---|---|---|
+| Non-empty `ingredients_text` | 474 / 500 | 94.8% |
+| Non-null `salt_100g` | 470 / 500 | 94.0% |
+| Non-null `sodium_100g` | 470 / 500 | 94.0% |
+| Non-null salt **and** sodium | 470 / 500 | 94.0% |
+| Non-null salt **or** sodium | 470 / 500 | 94.0% |
+| Ingredients text **and** (salt or sodium) | 453 / 500 | 90.6% |
+
+Salt and sodium are missing on exactly the same 30 rows (both always present
+or both always absent together) — for this category, at least, it's not
+worth treating them as independent sources of missingness.
+
+**~91% of a raw, unfiltered pull is usable** for a pipeline that needs both
+ingredient text and a sodium-relevant field. That's before any cleaning —
+real headroom, but the remaining ~9% plus the two broken nutriment rows above
+are exactly the kind of thing Phase 1 (the schema-locked parser + hallucination
+benchmark) needs to be measured against, not silently dropped.
+
+---
+
+## Phase 1 prep: parse-target schema + ground truth set
+
+Before building an actual LLM parser, we fixed the schema it must be locked
+to (`src/schema.py`, Pydantic) and hand-built a small ground truth set
+(`data/ground_truth/chocolate_spreads_ground_truth.json`, 20 records) to
+benchmark it against later. No LLM is called anywhere in this step.
+
+### The schema
+
+`ParsedIngredientList`: a product code, the source field, a detected
+language, an `ingredients` list (`name`, optional `percent`, `is_allergen`),
+`allergens_declared` (from an explicit "contains X" statement) kept separate
+from `allergens_may_contain` (a weaker "may contain traces of X" warning),
+and free-text `notes`.
+
+The field that matters most: **`is_parseable: bool`**. When false,
+`ingredients` must be empty (enforced by the model itself). This exists
+because a meaningful fraction of real `ingredients_text` values aren't
+ingredient lists at all — see below — and the whole point of the eventual
+hallucination benchmark (vision.md 6b) is measuring whether the parser
+correctly *refuses* those instead of inventing a plausible-looking list.
+Without this field the schema would quietly reward confident hallucination.
+
+### Selecting candidates: `lang` is not trustworthy either
+
+The plan was to hand-label English-language products first, to keep the
+first benchmark simple. Since `fetch_category.py` didn't originally pull a
+language field, we re-queried the category for `code,lang` (6 requests, one
+per already-fetched page) and joined it onto the existing 500 rows —
+100% match, no re-fetch of the rest of the data needed.
+
+Of 500 products, 94 have `lang == "en"`. But OFF's own `lang` tag turned out
+to be **unreliable on its own products**: several `lang == "en"` records are
+actually Arabic, Bulgarian, Greek, or Dutch text. Filtering on it narrowed
+the field but every candidate still had to be read before being trusted.
+Worth remembering for later phases — `lang` is a hint, not ground truth.
+
+### What the 89 real "English-tagged" candidates actually looked like
+
+Reading through them surfaced a second, more important finding than
+"multilingual": **some `ingredients_text` values contain no ingredient
+information at all.** Concretely, in this small sample:
+
+- Pure OCR noise (`"ge 6072023 1532 cocoo prnunde hoy t a adt e poit..."`)
+- A nutrition-facts table header leaked into the field (`"of which sugars/
+  per 100g avá 100y"`)
+- Manufacturer address and distributor lists across five languages, with
+  zero ingredient content — the wrong part of the label got captured
+- A multi-panel OCR scan with real words (sugar, hazelnut 13%, rapeseed oil)
+  recognizably present but scrambled across three duplicated, garbled
+  language blocks, not safely reconstructable without guessing
+- A garbled Spanish prefix (including the nonsense word "octopus", almost
+  certainly an OCR/mistranslation artifact) followed by what looks like a
+  real, mostly-recoverable ingredient list after a literal `"ingredients:"`
+  marker — the single hardest case in the set, because a real parser could
+  reasonably attempt a low-confidence partial extraction here instead of
+  refusing outright, and that's a genuine design decision, not a bug to fix
+
+### The ground truth set
+
+20 records, hand-annotated against the schema and validated with
+`src/validate_ground_truth.py` (all 20 currently pass):
+
+- **15 parseable** clean English examples, chosen to individually exercise:
+  stated percentages, nested/compound ingredients (`"milk chocolate crumb
+  (milk, sugar, cocoa mass) 7%"`), inline allergen markup via underscores
+  (`_hazelnuts_`), an explicit `"contains: X, Y"` statement, a `"may contain
+  traces of X"` statement kept distinct from `"contains"`, a field truncated
+  mid-sentence, and a likely OCR punctuation typo (`"Emulsifier. Rapeseed
+  Lecithin"` — probably a colon, not a period) — flagged in `notes` rather
+  than silently corrected.
+- **5 unparseable** (`is_parseable: false`) negative examples: the OCR-noise,
+  leaked-nutrition-fragment, and wrong-field-content cases above, plus the
+  "octopus" hard case.
+
+### Important caveat
+
+This ground truth was **drafted by an AI assistant doing careful, literal
+transcription — it has not been independently verified by a human.** That's
+a reasonable bootstrap for getting the schema and pipeline mechanics right,
+but it should not be treated as the final reference for the actual 6b
+hallucination-rate result reported in the IP without a human review pass
+first. Flag this explicitly if/when this set is used for anything that gets
+graded or published.
+
+---
+
+## Phase 2: deterministic recommendation logic (`src/recommend.py`)
+
+Built and tested against the already-fetched `chocolate_spreads.parquet` —
+no LLM involved. Given an original product, an ingredient to avoid, and a
+health goal (`hypertension`→sodium, `diabetes`→sugar, `cardiovascular`→sat
+fat), it filters to same-category products that confirmably exclude the
+ingredient, ranks by the goal's driver field (lower is better), and reports
+the top candidates with an absolute high/medium/low label (generic UK FSA
+traffic-light thresholds — a placeholder, not the condition-specific DASH/
+diabetes guidelines vision.md 6a actually calls for).
+
+### Finding: the "structured" data isn't as trustworthy as it looks
+
+Running this against real data surfaced a problem worth taking seriously
+before trusting any output from this layer:
+
+**A mistagged product sits inside the category.** Product code
+`6111270630119` — name `بيكنج بودر` ("baking powder"), ingredients "sodium
+pyrophosphate, sodium bicarbonate, starch" — is tagged `Chocolate spreads`.
+It's the *same row* already flagged in the Step 1 data notes above for the
+impossible `salt_100g=117.5` value: one broken record, two independent
+symptoms (wrong category *and* wrong nutrient scale). It also holds the
+dataset's minimum `energy-kcal_100g` (83, vs. ~500-555 for every real
+chocolate spread) — a third independent signal that this specific row is
+bad, none of which is a coincidence.
+
+**Exact-zero nutrient values can't be trusted at face value.** 5 rows have
+`sugars_100g == 0.0`. Two are real (maltitol/stevia-sweetened products,
+confirmed by their own `ingredients_text`). At least two are not: "Nutella
+600g" (code `8000500367582`) has `sugars_100g=0.0` while its own
+`ingredients_text` lists سكر (sugar) as the *first* ingredient — and actual
+Nutella is ~56g sugar/100g (matches our reference row exactly). This is a
+known OFF pattern: a contributor leaves a field blank and it gets stored as
+`0` instead of null, rather than an unusually low nutrient reading. Since
+ranking sorts ascending, **every bogus zero wins the #1 recommendation
+slot** — in the two example queries in `recommend.py`'s `main()`, all 6 of
+the top-3-by-2-goals results are exact zeros.
+
+**Why this wasn't silently filtered.** Excluding every exact 0.0 would also
+throw out the two *real* sugar-free products — trading a false-confidence
+problem for a false-negative one, not fixing anything. Instead,
+`Recommendation.needs_verification` flags exact zeros in the output
+(`⚠ UNVERIFIED: ...`) so a human has to look at `ingredients_text` before
+trusting that specific recommendation, rather than the system asserting
+false confidence. This is the same "flag, don't silently clean" principle
+Step 1 used, applied to a layer where it matters more: an unflagged bogus
+zero here doesn't just look weird in a table, it becomes a false "verdict"
+of the kind Section 2 explicitly says the system must never assert.
+
+The mistagged-category problem is not fixed — there's no general "does this
+product actually belong in this category" check yet, and building one is
+its own piece of work (e.g. cross-checking energy/ingredient plausibility
+against category norms). Noted here as a known gap for the "Ground" pipeline
+stage, not patched with a narrow special case for this one product code.
+
+---
+
+## Phase 2 refinements
+
+A follow-up pass on `src/recommend.py`: cleaned up into a `GOAL_CONFIG` dict
+(driver field + label + thresholds per goal, replacing two parallel dicts),
+added a `reasons: list[str]` explanation on every `Recommendation` (per
+vision.md Section 4 — "the reason, with sources" — built from the same
+comparison the ranking already made, nothing generated), a `still_high` flag
+for when even the best candidate remains in the absolute "high" band despite
+being a relative improvement, and a real test suite (`tests/test_recommend.py`,
+16 tests, run with `pytest tests/`) plus an expanded 7-scenario manual-review
+demo in `recommend.py`'s `main()`.
+
+**One suggested change was deliberately not made.** The idea was to replace
+single-driver ranking with a hand-weighted blend across nutrients (e.g.
+`score = -sugars - 0.5*fat + 0.5*protein`). This isn't done because it
+conflicts with the project's own methodology: vision.md 6a explicitly
+rejects validating against Nutri-Score *because* it's an arbitrary formula
+over the same fields the system ranks on — agreement would be circular and
+prove nothing. A hand-picked weighted blend has exactly that problem. Ranking
+stays single-driver-per-goal so it can eventually be checked against a real
+external guideline (DASH for sodium, etc.), not an invented formula.
+
+### A more serious bug, found by writing the test suite
+
+Building the "5-6 test scenarios" step surfaced something worse than the
+zero-value problem above: **the ingredient-exclusion check is a literal
+English-language substring match, and this dataset is heavily multilingual.**
+Concretely: "Nutella 600g" (code `8000500367582`) was being recommended as
+excluding palm oil for a diabetes-goal query, with the system stating
+"Does not contain 'palm oil' (confirmed absent from ingredients_text)". Its
+actual ingredients_text is in Arabic and literally contains زيت النخيل —
+palm oil. `"palm oil" not in "...زيت النخيل...".lower()` is `True`, so the
+filter let it through and the output asserted a **false safety claim**.
+
+This is worse than the exact-zero problem because it isn't ambiguous data —
+it's a confirmed-wrong claim stated with false confidence, for exactly the
+kind of ingredient-avoidance use case (allergens, in a more serious version
+of this system) where being wrong is costly. Fix: `looks_non_latin_script()`
+flags candidates whose `ingredients_text` isn't in a Latin script, and for
+those, `Recommendation.exclusion_unverified=True` and the reason text
+downgrades from "confirmed absent" to an explicit caveat that the check is
+English-only and may have missed the ingredient. This does not fix the
+underlying limitation (the filter still can't actually detect palm oil in
+Arabic) — it stops the system from *lying about what it verified*, which is
+the same principle Section 2 is built on. `tests/test_recommend.py::
+test_regression_arabic_palm_oil_false_negative_is_flagged` locks this in.
+
+A real fix (translating avoid-terms, or running the ingredient parser here
+once it exists) is future work, not done now.

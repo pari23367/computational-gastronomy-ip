@@ -1,0 +1,297 @@
+"""Deterministic health-verdict + recommendation logic (vision.md Section 4/5).
+
+No LLM anywhere in this file. It operates directly on fields Open Food Facts
+already gives us in structured form for products already in our fetched
+dataset (nutriments, ingredients_text, categories_tags_en). The LLM parser
+(src/schema.py) is only needed for input NOT already structured in OFF -- a
+fresh scan of a product with no existing record. Building and testing this
+layer first, against real data we already have, means a bug here can't be
+confused with LLM noise.
+
+Ranking is deliberately single-driver-per-goal, not a blended/weighted score
+across multiple nutrients. See README "Phase 2 refinements" for why: vision.md
+6a's whole evaluation methodology (condition-specific clinical guidelines,
+e.g. DASH for sodium) only makes sense against a single named driver per
+goal. A hand-weighted formula across several nutrients would be exactly the
+kind of arbitrary, unvalidatable formula Section 6a explicitly rejects
+Nutri-Score for being.
+"""
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+
+# Some product names in this dataset use non-Latin1 scripts (Cyrillic, Greek).
+# Windows' console defaults to cp1252, which can't encode those at all and
+# raises rather than mangling -- force UTF-8 so printing real product names
+# doesn't crash the script.
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "chocolate_spreads.parquet"
+
+# One config per supported health goal: which per-100g field drives ranking,
+# a human label for that field, and the (placeholder -- see below) absolute
+# high/medium/low bounds for it. Lower is better for every goal currently
+# supported (sodium/sugar/sat-fat are all "less is healthier" drivers -- a
+# goal with the opposite direction would need an explicit sort direction,
+# not just a driver field).
+#
+# The threshold numbers are generic UK FSA "traffic light" per-100g values
+# (public, condition-agnostic) -- a PLACEHOLDER. vision.md Section 6a calls
+# for condition-specific clinical guidelines (DASH for sodium, glycaemic-load
+# guidance for diabetes, etc.) for the actual verdict validation; these are
+# not that. They only give the v1 recommender an absolute label alongside the
+# primary relative-ranking mechanism. Swap for real per-condition guidelines
+# before 6a.
+GOAL_CONFIG = {
+    "hypertension": {
+        "driver_field": "sodium_100g",
+        "driver_label": "sodium",
+        "low": 0.12, "high": 0.6,
+    },
+    "diabetes": {
+        "driver_field": "sugars_100g",
+        "driver_label": "sugar",
+        "low": 5.0, "high": 22.5,
+    },
+    "cardiovascular": {
+        "driver_field": "saturated-fat_100g",
+        "driver_label": "saturated fat",
+        "low": 1.5, "high": 5.0,
+    },
+}
+
+# An exact 0.0 for a nutrient that's almost never truly zero is a known OFF
+# failure mode: a contributor leaves the field blank and it gets stored as 0
+# rather than null. Confirmed on this dataset for all three driver fields --
+# see README "Phase 2 findings":
+#   - sugars_100g: a real Nutella listing has sugars_100g=0.0 while its own
+#     ingredients_text lists sugar as the first ingredient
+#   - saturated-fat_100g: 2 of 3 zero rows list palm oil / vegetable fats as
+#     ingredients (palm oil is ~50% saturated fat)
+# Since ranking sorts ascending, a bogus zero always wins the #1 spot. But
+# some products are genuinely trace-free (e.g. maltitol/stevia-sweetened, 0
+# added sugar), so this can't just be filtered out -- it has to be surfaced.
+SUSPECT_ZERO_FIELDS = {"sugars_100g", "sodium_100g", "salt_100g", "saturated-fat_100g"}
+
+
+def traffic_light(goal: str, value: Optional[float]) -> str:
+    """Absolute high/medium/low label. See PLACEHOLDER note on GOAL_CONFIG."""
+    if value is None:
+        return "unknown"
+    cfg = GOAL_CONFIG[goal]
+    if value <= cfg["low"]:
+        return "low"
+    if value >= cfg["high"]:
+        return "high"
+    return "medium"
+
+
+@dataclass
+class Recommendation:
+    original_code: str
+    original_name: str
+    original_value: Optional[float]
+    candidate_code: str
+    candidate_name: str
+    candidate_value: Optional[float]
+    goal: str
+    driver_field: str
+    improvement_pct: Optional[float]
+    avoid_ingredient: str
+    exclusion_unverified: bool = False
+    reasons: list[str] = field(default_factory=list)
+
+    @property
+    def needs_verification(self) -> bool:
+        """True when the candidate's driver value is an unverified exact
+        zero -- could be a real trace-free product, could be missing data
+        stored as 0. Don't trust this recommendation without checking
+        ingredients_text by hand."""
+        return self.driver_field in SUSPECT_ZERO_FIELDS and self.candidate_value == 0.0
+
+    @property
+    def still_high(self) -> bool:
+        """True when even this 'best available' candidate is still in the
+        absolute 'high' band for the goal's driver -- i.e. it's a relative
+        improvement over the original but not, on its own, a genuinely
+        healthy choice for the stated goal."""
+        return traffic_light(self.goal, self.candidate_value) == "high"
+
+
+def excludes_ingredient(ingredients_text: Optional[str], avoid: str) -> bool:
+    """True only if `avoid` is confirmed absent from the product's ingredient
+    text. A product with missing ingredients_text can't be verified either
+    way, so it's treated as NOT confirmed-excluded (conservative: dropped
+    from candidates rather than silently assumed safe).
+
+    NB: missing values here can arrive as a float NaN (not None) from the
+    pyarrow-backed string column, and `not nan` is False in Python (NaN is
+    truthy) -- so this must use pd.isna(), not a bare truthiness check.
+
+    KNOWN LIMITATION -- confirmed as a real bug, not theoretical: this is a
+    literal English-language substring match. "Nutella 600g" (code
+    8000500367582) has Arabic ingredients_text containing زيت النخيل ("palm
+    oil"); avoid_ingredient="palm oil" does NOT match it as a substring, so
+    this function wrongly reports palm oil as absent. Since this dataset is
+    heavily multilingual (see Step 1 data notes), this false negative is not
+    an edge case. See `looks_non_latin_script` -- callers must not present
+    this as a confirmed exclusion when that flag is True.
+    """
+    if pd.isna(ingredients_text) or not ingredients_text:
+        return False
+    return avoid.lower() not in ingredients_text.lower()
+
+
+def looks_non_latin_script(text: Optional[str]) -> bool:
+    """Cheap heuristic, not a real language detector: True if `text` contains
+    characters outside the Latin/Latin-Extended range (Arabic, Cyrillic,
+    Greek, CJK, ...). Used only to decide whether an English-term ingredient
+    match is trustworthy enough to state as a confirmed exclusion."""
+    if pd.isna(text) or not text:
+        return False
+    return any(ord(ch) > 0x24F for ch in text)
+
+
+def same_category_mask(df: pd.DataFrame, original_cats) -> pd.Series:
+    """Any overlap in categories_tags_en counts as 'same category'. A no-op
+    on this single-category dataset (everything already is chocolate-spreads)
+    but real once more categories are pulled."""
+    original_set = set(original_cats) if original_cats is not None else set()
+    return df["categories_tags_en"].apply(
+        lambda cats: bool(original_set & set(cats)) if cats is not None else False
+    )
+
+
+def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str,
+                    orig_val: Optional[float], cand_val: Optional[float], pct: Optional[float],
+                    needs_verification: bool, still_high: bool, exclusion_unverified: bool) -> list[str]:
+    """vision.md Section 4 ("Output"): every recommendation needs a reason,
+    not just a ranked list. These are built from the same comparison the
+    ranking already made -- nothing generated, nothing beyond what's printed
+    elsewhere in the report."""
+    if exclusion_unverified:
+        reasons = [f"CAVEAT: '{avoid_ingredient}' not found as an English-language substring in "
+                   f"ingredients_text, but this text looks non-Latin-script -- the exclusion check is "
+                   f"English-only and may miss the ingredient under its name in another language"]
+    else:
+        reasons = [f"Does not contain '{avoid_ingredient}' (confirmed absent from ingredients_text)"]
+    if pct is not None:
+        reasons.append(f"{driver_label.capitalize()} is {pct:.0f}% lower than the original "
+                        f"({cand_val:g}g vs {orig_val:g}g per 100g)")
+    else:
+        reasons.append(f"{driver_label.capitalize()}: {cand_val:g}g per 100g (original value unavailable "
+                        f"for comparison)")
+    if needs_verification:
+        reasons.append(f"CAVEAT: {driver_label} is an unverified exact 0 -- could be a real trace-free "
+                        f"product or missing data stored as 0; check ingredients_text before trusting this")
+    if still_high:
+        reasons.append(f"CAVEAT: still rated 'high' for {driver_label} in absolute terms, despite being "
+                        f"an improvement over the original")
+    return reasons
+
+
+def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal: str,
+              top_n: int = 3) -> list[Recommendation]:
+    if goal not in GOAL_CONFIG:
+        raise ValueError(f"Unknown goal '{goal}'. Supported: {list(GOAL_CONFIG)}")
+    cfg = GOAL_CONFIG[goal]
+    driver = cfg["driver_field"]
+
+    original_rows = df[df["code"] == original_code]
+    if original_rows.empty:
+        raise ValueError(f"Product code {original_code} not found in dataset")
+    original = original_rows.iloc[0]
+
+    pool = df[df["code"] != original_code].copy()
+    pool = pool[same_category_mask(pool, original["categories_tags_en"])]
+    pool = pool[pool["ingredients_text"].apply(lambda t: excludes_ingredient(t, avoid_ingredient))]
+    pool = pool[pool[driver].notna()]
+    pool = pool.sort_values(driver)
+
+    orig_val = original[driver]
+    results = []
+    for _, row in pool.head(top_n).iterrows():
+        cand_val = row[driver]
+        pct = 100 * (orig_val - cand_val) / orig_val if orig_val not in (None, 0) else None
+        exclusion_unverified = looks_non_latin_script(row["ingredients_text"])
+        rec = Recommendation(
+            original_code=original["code"], original_name=original["product_name"],
+            original_value=orig_val, candidate_code=row["code"], candidate_name=row["product_name"],
+            candidate_value=cand_val, goal=goal, driver_field=driver, improvement_pct=pct,
+            avoid_ingredient=avoid_ingredient, exclusion_unverified=exclusion_unverified,
+        )
+        rec.reasons = _build_reasons(rec.candidate_name, avoid_ingredient, cfg["driver_label"],
+                                      orig_val, cand_val, pct, rec.needs_verification, rec.still_high,
+                                      exclusion_unverified)
+        results.append(rec)
+    return results
+
+
+def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal: str) -> None:
+    original = df[df["code"] == original_code].iloc[0]
+    cfg = GOAL_CONFIG[goal]
+    driver = cfg["driver_field"]
+    print(f"Original: {original['product_name']} ({original_code})")
+    print(f"  {driver} = {original[driver]}  [{traffic_light(goal, original[driver])}]")
+    print(f"Goal: {goal}  |  Avoid: '{avoid_ingredient}'")
+    print()
+
+    results = recommend(df, original_code, avoid_ingredient, goal)
+    if not results:
+        print(f"  No candidates found in the same category that both exclude "
+              f"'{avoid_ingredient}' and have a non-null {driver}.")
+        return
+
+    for i, r in enumerate(results, start=1):
+        pct_str = f"{r.improvement_pct:+.1f}%" if r.improvement_pct is not None else "n/a"
+        print(f"  #{i}: {r.candidate_name} ({r.candidate_code})")
+        print(f"      {driver} = {r.candidate_value}  [{traffic_light(goal, r.candidate_value)}]  "
+              f"({pct_str} vs original)")
+        for reason in r.reasons:
+            print(f"      - {reason}")
+
+
+NUTELLA_CODE = "3017620425035"  # French ingredients_text: sucre, huile de palme, noisettes, lait, soja
+
+# Scenario demo -- for manual review, not pass/fail. See tests/test_recommend.py
+# for automated invariant checks. Deliberately includes an edge case expected
+# to return nothing (scenario 5) and an error case (scenario 6), not just the
+# happy path.
+SCENARIOS = [
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="palm oil", goal="diabetes"),
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="palm oil", goal="hypertension"),
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="palm oil", goal="cardiovascular"),
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="lait", goal="cardiovascular"),  # French for "milk"
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="soja", goal="diabetes"),  # French for "soy"
+    # Edge case: excluding sugar itself from a *sugar spread* category should
+    # return few or no candidates -- confirms the filter isn't vacuous.
+    dict(original_code=NUTELLA_CODE, avoid_ingredient="sucre", goal="diabetes"),
+]
+
+
+def main():
+    df = pd.read_parquet(DATA_PATH)
+
+    for i, scenario in enumerate(SCENARIOS, start=1):
+        print(f"=== Scenario {i} ===")
+        print_recommendation_report(df, **scenario)
+        print()
+
+    print("=== Scenario 7: error handling ===")
+    for bad_kwargs in [
+        dict(original_code=NUTELLA_CODE, avoid_ingredient="palm oil", goal="weight_loss"),
+        dict(original_code="0000000000000", avoid_ingredient="palm oil", goal="diabetes"),
+    ]:
+        try:
+            recommend(df, **bad_kwargs)
+            print(f"  UNEXPECTED: no error raised for {bad_kwargs}")
+        except ValueError as e:
+            print(f"  OK, raised as expected: {e}")
+
+
+if __name__ == "__main__":
+    main()
