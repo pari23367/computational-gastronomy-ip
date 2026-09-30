@@ -1,0 +1,1069 @@
+[
+  {
+    "code": "8052575090230",
+    "raw_text": "raw sugar, hazelnut paste 18,5%, sunflower oil, skimmed milk powder, low-fat cocoa powder 6,5%, cocoa butter, emulsifier: soy lecithin, vanilla extract",
+    "parser_output": {
+      "code": "8052575090230",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "raw sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut paste",
+          "percent": 18.5,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "low-fat cocoa powder",
+          "percent": 6.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier: soy lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "8000500426494",
+    "raw_text": "sugar, palm oil, hazelnuts 13%, chickpeas, fat-reduced cocoa powder 7,4%, rice syrup powder, lecithins [soya], salt, flavourings,",
+    "parser_output": {
+      "code": "8000500426494",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "palm oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "chickpeas",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat-reduced cocoa powder",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "rice syrup powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lecithins [soya]",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "salt",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavourings",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "80135876",
+    "raw_text": "Sugar, vegetable fat (palm), hazelnuts (13%), skimmed milk powder (8.7%), fat-reduced cocoa powder (7.4%), emulsifier: lecithins (soya), flavouring (vanillin).",
+    "parser_output": {
+      "code": "80135876",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable fat (palm)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": 8.7,
+          "is_allergen": false
+        },
+        {
+          "name": "fat-reduced cocoa powder",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier: lecithins (soya)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavouring (vanillin)",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "3700214618240",
+    "raw_text": "cane sugar, hazelnuts (13%), sunflower oil, lean cocoa, skimmed milk powder, milk fat, cocoa butter, emulsifier: sunflower lecithin,",
+    "parser_output": {
+      "code": "3700214618240",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "cane sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lean cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk fat",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier: sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "7622201127206",
+    "raw_text": "sugar, sunflower oil (28%), whey powder (from milk), hazelnut mass (5%), low fat cocoa powder, skimmed milk powder, cocoa butter, emulsifier (sunflower lecithins), salt, flavours,",
+    "parser_output": {
+      "code": "7622201127206",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower oil",
+          "percent": 28.0,
+          "is_allergen": false
+        },
+        {
+          "name": "whey powder (from milk)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut mass",
+          "percent": 5.0,
+          "is_allergen": false
+        },
+        {
+          "name": "low fat cocoa powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier (sunflower lecithins)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "salt",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavours",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "3608580088486",
+    "raw_text": "Sugar, hazelnuts 20%, vegetable oils (sunflower, rapeseed), skimmed milk powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "parser_output": {
+      "code": "3608580088486",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": 20.0,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable oils (sunflower, rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat reduced cocoa powder",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier: sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "3608580118886",
+    "raw_text": "sugar, _hazelnuts_ 20%, vegetable oils (sunflower, rapeseed), skimmed _milk_ powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "parser_output": {
+      "code": "3608580118886",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_hazelnuts_",
+          "percent": 20.0,
+          "is_allergen": true
+        },
+        {
+          "name": "vegetable oils (sunflower, rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed _milk_ powder",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "fat reduced cocoa powder",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier: sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanilla extract",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "0062020000842",
+    "raw_text": "sugar, modified palm oil, hazelnuts, skimmed milk powder, cocoa, Soy and/or sunflower lecithin vanillin, contains: hazelnuts, milk, soy",
+    "parser_output": {
+      "code": "0062020000842",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "modified palm oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnuts",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "skimmed milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Soy and/or sunflower lecithin vanillin",
+          "percent": null,
+          "is_allergen": true
+        }
+      ],
+      "allergens_declared": [
+        "hazelnuts",
+        "milk",
+        "soy"
+      ],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "5060367182424",
+    "raw_text": "Californian Almonds (39.2%), Hazelnuts (24%), Sunflower Seeds, Agave Syrup, Cocoa Mass (7%), Vegetable Oils (Coconut, Shea, Rapeseed), Sea Salt. ALLERGY ADVICE:",
+    "parser_output": {
+      "code": "5060367182424",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Californian Almonds",
+          "percent": 39.2,
+          "is_allergen": false
+        },
+        {
+          "name": "Hazelnuts",
+          "percent": 24.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Sunflower Seeds",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Agave Syrup",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Mass",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Vegetable Oils (Coconut, Shea, Rapeseed)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Sea Salt",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "5060482842418",
+    "raw_text": "Hazelnuts (39.1%), Almonds (39.1%), Cocoa Mass (9%), Agave Syrup, Cocoa Butter, Rapeseed Oil, Sea Salt",
+    "parser_output": {
+      "code": "5060482842418",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Hazelnuts",
+          "percent": 39.1,
+          "is_allergen": false
+        },
+        {
+          "name": "Almonds",
+          "percent": 39.1,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Mass",
+          "percent": 9.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Agave Syrup",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Sea Salt",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "5051898971137",
+    "raw_text": "Sugar, Rapeseed Oil, _Hazelnut_ (13%), Palm Oil, Fat Reduced Cocoa Powder (7%), Dried Skimmed _Milk_, Whey Powder (_Milk_), Maltodextrin, Emulsifier (Sunflower Lecithins), Flavouring.",
+    "parser_output": {
+      "code": "5051898971137",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_Hazelnut_ (13%)",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "Palm Oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Fat Reduced Cocoa Powder (7%)",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Dried Skimmed _Milk_",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "Whey Powder (_Milk_)",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "Maltodextrin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Emulsifier (Sunflower Lecithins)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Flavouring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "5000183501108",
+    "raw_text": "sugar, vegetable oil (rapeseed, palm), milk chocolate crumb (milk, sugar, cocoa mass) 7%, dried whole milk, fat reduced cocoa, dried whey (from milk), emulsifier (soy lecithin), flavoring,",
+    "parser_output": {
+      "code": "5000183501108",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable oil (rapeseed, palm)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk chocolate crumb (milk, sugar, cocoa mass)",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "dried whole milk",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "fat reduced cocoa",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "dried whey (from milk)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier (soy lecithin)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "flavoring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "6133414001173",
+    "raw_text": "Sugar, vegetable fat, cocoa powder, whey powder, milk powder, Hazelnut paste, food additive: Emulsifier (soy lecithin SIN322 ), artificial flavor Hazelnut, vanillin. This product contains allergenic ingredients such as hazelnut paste and milk.",
+    "parser_output": {
+      "code": "6133414001173",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vegetable fat",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cocoa powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "whey powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "milk powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Hazelnut paste",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "food additive: Emulsifier (soy lecithin SIN322 )",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "artificial flavor Hazelnut",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "vanillin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "5060132285190",
+    "raw_text": "Roasted Nuts (Peanut, Cashew, Hazelnut) (62%), Sugar, Shea Nut Butter, Cocoa Powder (6%), Coconut Milk Powder, Emulsifier. Rapeseed Lecithin, Natural Flavouring.",
+    "parser_output": {
+      "code": "5060132285190",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Roasted Nuts (Peanut, Cashew, Hazelnut)",
+          "percent": 62.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Shea Nut Butter",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Cocoa Powder",
+          "percent": 6.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Coconut Milk Powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Emulsifier",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Rapeseed Lecithin",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Natural Flavouring",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "4099100146066",
+    "raw_text": "SUGAR, VEGETABLE OIL (PALM), HAZELNUTS, COCOA (PROCESSED WITH ALKALI), SKIM MILK POWDER, WHEY POWDER, LACTOSE, EMULSIFIER: LECITHIN, NATURAL FLAVORS.\nCONTAINS: HAZELNUT, MILK, AND SOY. MAY CONTAIN OTHER TREE NUTS.",
+    "parser_output": {
+      "code": "4099100146066",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "SUGAR",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "VEGETABLE OIL (PALM)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "HAZELNUTS",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "COCOA (PROCESSED WITH ALKALI)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "SKIM MILK POWDER",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "WHEY POWDER",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "LACTOSE",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "EMULSIFIER: LECITHIN",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "NATURAL FLAVORS",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [
+        "HAZELNUT",
+        "MILK",
+        "SOY"
+      ],
+      "allergens_may_contain": [
+        "OTHER TREE NUTS"
+      ],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "20014841",
+    "raw_text": "ge\n6072023 1532\ncocoo\nprnunde hoy t\na adt e poit\nby anbet an",
+    "parser_output": {
+      "code": "20014841",
+      "source_field": "ingredients_text",
+      "language": "unknown",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Text appears to be OCR noise or unrelated content; no usable ingredient list found."
+    },
+    "error": null
+  },
+  {
+    "code": "8719200194915",
+    "raw_text": "pasta with hazelnuts ingredients: sugar,lantaardige oil (rapeseed, sunflower, palm v edig hardened), hazelnut 13%, voetinga valeus wet low-fat milk pusy skimmedao powder 7%, emulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes in réc ts: sucre, huiles végétales (colza, tournesol, palmentièrement hydrogénée), noisette 13%,  poudre de lait écrémé, poudre de cacao maigre 7%, émulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix, saturated me koolydzte of which swie proteins pre salt/sel at least shelf life until: see lid",
+    "parser_output": {
+      "code": "8719200194915",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lantaardige oil (rapeseed, sunflower, palm v edig hardened)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut 13%",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "voetinga valeus wet low-fat milk pusy skimmedao powder 7%",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "emulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sucre",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "huiles végétales (colza, tournesol, palmentièrement hydrogénée)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "noisette 13%",
+          "percent": 13.0,
+          "is_allergen": false
+        },
+        {
+          "name": "poudre de lait écrémé",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "poudre de cacao maigre 7%",
+          "percent": 7.0,
+          "is_allergen": false
+        },
+        {
+          "name": "émulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "peanut",
+        "ardere nuts",
+        "arachides",
+        "autres noix"
+      ],
+      "notes": "OCR errors and mixed languages; ingredient list extracted verbatim where possible."
+    },
+    "error": null
+  },
+  {
+    "code": "8000500131329",
+    "raw_text": "Ferrero S.p.A P.le P. Ferrero 1 - 12051 Alba (CN) Italia, stabilimento Alba Non conservare in frigorifero - Tenere lontano da fonti di calore/ Da consumarsi preferibilmente entrO il: vedi parte bassa dell'eichera Distribué en France par Ferrero France Commerciale ... [manufacturer address, distributor list across multiple countries, and storage instructions; no ingredient content]",
+    "parser_output": {
+      "code": "8000500131329",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "No ingredient content present; only manufacturer address and storage instructions."
+    },
+    "error": null
+  },
+  {
+    "code": "5202474090210",
+    "raw_text": "of which sugars/ per 100g avá 100y",
+    "parser_output": {
+      "code": "5202474090210",
+      "source_field": "ingredients_text",
+      "language": "en",
+      "is_parseable": false,
+      "ingredients": [],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Text appears to be a nutrition‑facts fragment, not an ingredient list."
+    },
+    "error": null
+  },
+  {
+    "code": "20016388",
+    "raw_text": "rapeseed, accepted palm, octopus, 2% avellanas, emulgent: lecithin de girasol, octopus (contiene leche), 5% cacao des - unservar at room temperature (18-22°c), una vez abierto, consumir en un pla de 4 meses, consume preferably before del: ver borde superior de la etiquet ingredients:, sugar, rapeseed oil, palm fat, sweet whey milk in pa s cocoa powder,  lean,  2% hazelnut, emulsifier: sunflower lecithin.",
+    "parser_output": {
+      "code": "20016388",
+      "source_field": "ingredients_text",
+      "language": "mixed",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "rapeseed",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "accepted palm",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "octopus",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "avellanas",
+          "percent": 2.0,
+          "is_allergen": false
+        },
+        {
+          "name": "lecithin de girasol",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "octopus (contiene leche)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cacao",
+          "percent": 5.0,
+          "is_allergen": false
+        },
+        {
+          "name": "sugar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "rapeseed oil",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "palm fat",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "sweet whey milk in pa s cocoa powder",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lean",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "hazelnut",
+          "percent": 2.0,
+          "is_allergen": false
+        },
+        {
+          "name": "sunflower lecithin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Ingredient list contains mixed Spanish and English fragments; extracted verbatim."
+    },
+    "error": null
+  }
+]

@@ -1,0 +1,116 @@
+"""The actual LLM parser, finally: turn raw ingredients_text into a validated
+schema.ParsedIngredientList using Instructor + an LLM.
+
+MODEL NOTE: vision.md names Llama 3. This Groq API key has no Llama 3 chat
+model available -- checked via client.models.list(): only
+meta-llama/llama-prompt-guard-2-* exist on this account, and those are
+narrow prompt-injection classifiers, not general chat models. Using
+openai/gpt-oss-120b instead, a real open-weight instruct model available on
+this key. See README "Phase 1: the parser" for the full note.
+
+Usage:
+    python src/parse_ingredients.py
+"""
+import json
+import os
+import time
+from pathlib import Path
+
+import instructor
+from dotenv import load_dotenv
+from groq import Groq
+
+from schema import ParsedIngredientList
+
+load_dotenv()
+
+MODEL = "openai/gpt-oss-120b"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+GROUND_TRUTH_PATH = PROJECT_ROOT / "data" / "ground_truth" / "chocolate_spreads_ground_truth.json"
+OUTPUT_PATH = PROJECT_ROOT / "data" / "ground_truth" / "parser_output.json"
+REQUEST_DELAY_SECONDS = 1.0
+
+# Deliberately strict about not inventing anything -- this prompt's whole job
+# is to be tested against the ground truth's hallucination cases (5 garbage
+# records where the only correct answer is "there's nothing here").
+SYSTEM_PROMPT = """You are a strict, literal label-parsing tool. You will be given raw text \
+extracted from a packaged food product's ingredients label. Extract ONLY what is \
+literally printed in the text into the given schema.
+
+Rules, in order of importance:
+1. NEVER invent, assume, or infer an ingredient, percentage, or allergen that is not \
+literally present in the text. If you are not sure whether something is really an \
+ingredient list, do not guess.
+2. If the text is not a real, usable ingredient list -- e.g. it is OCR noise, a \
+fragment of a nutrition-facts table, manufacturer address/distributor text, or \
+otherwise unrelated to ingredients -- set is_parseable to false and leave \
+ingredients empty. Do not try to salvage a partial list from garbage text.
+3. Mark an ingredient is_allergen=true ONLY if the label visually marks it as an \
+allergen (e.g. capitalized, bolded, or wrapped in underscores like _milk_), not \
+just because it is a commonly known allergen. Do not mark plain lowercase "sugar" \
+or "milk" as an allergen unless the text itself visually marks it.
+4. allergens_declared is ONLY for an explicit "contains: X, Y" statement. \
+allergens_may_contain is ONLY for a "may contain traces of X" statement. Do not \
+populate either from your own knowledge of what's in the ingredient list.
+5. Set language to the ISO code that best matches the text (e.g. "en", "fr", "ar", \
+"mixed", "unknown")."""
+
+
+def build_client():
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY not set -- check .env")
+    # NB: Mode.TOOLS (the from_groq default) fails hard here -- gpt-oss-120b
+    # emits a malformed tool call (e.g. an ingredient key named "text" instead
+    # of "name"), and Groq's server-side tool-schema validation rejects it
+    # with an immediate 400 before Instructor's own retry-with-feedback loop
+    # ever sees it. Mode.MD_JSON asks for JSON in the text response instead,
+    # so a schema mismatch becomes a normal Pydantic ValidationError that
+    # Instructor retries with the error fed back to the model -- confirmed
+    # working, first try.
+    return instructor.from_groq(Groq(api_key=api_key), mode=instructor.Mode.MD_JSON)
+
+
+def parse_one(client, code: str, raw_text: str) -> ParsedIngredientList:
+    # max_tokens is generous on purpose: gpt-oss-120b spends tokens on a
+    # hidden reasoning trace before the final structured answer, and a tight
+    # budget silently truncates to an empty response rather than erroring.
+    return client.chat.completions.create(
+        model=MODEL,
+        response_model=ParsedIngredientList,
+        max_tokens=4000,
+        max_retries=3,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Product code: {code}\n\nRaw label text:\n{raw_text}"},
+        ],
+    )
+
+
+def main():
+    records = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
+    client = build_client()
+
+    results = []
+    for i, record in enumerate(records, start=1):
+        code = record["parsed"]["code"]
+        raw_text = record["raw_text"]
+        print(f"[{i}/{len(records)}] Parsing {code}...")
+        try:
+            parsed = parse_one(client, code, raw_text)
+            results.append({
+                "code": code, "raw_text": raw_text,
+                "parser_output": parsed.model_dump(), "error": None,
+            })
+        except Exception as e:
+            print(f"  ERROR: {e}")
+            results.append({"code": code, "raw_text": raw_text, "parser_output": None, "error": str(e)})
+        time.sleep(REQUEST_DELAY_SECONDS)
+
+    OUTPUT_PATH.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    n_ok = sum(1 for r in results if r["error"] is None)
+    print(f"\nParsed {n_ok}/{len(results)} successfully -> {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

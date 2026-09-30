@@ -40,13 +40,20 @@ python src/recommend.py
 
 # 5. Run the automated test suite for the recommendation logic
 pytest tests/ -v
+
+# 6. Run the actual LLM parser against the ground truth (needs GROQ_API_KEY in .env)
+python src/parse_ingredients.py
+
+# 7. Score the parser's output against the ground truth -- the 6b hallucination-rate result
+python src/score_parser.py
 ```
 
 `data/` is gitignored — raw API responses land in `data/raw/*.json`, the
 flattened table in `data/chocolate_spreads.parquet`. Re-run `fetch_category.py`
 to regenerate both from scratch. **Exception:** `data/ground_truth/` is
-tracked in git — it's hand-built annotation work, not something a script can
-regenerate.
+tracked in git, including `parser_output.json` once generated — it's either
+hand-built annotation work or a specific benchmark result being reported on,
+not disposable cache.
 
 ## Structure
 
@@ -54,9 +61,11 @@ regenerate.
 src/
   fetch_category.py       fetch one category from OFF, flatten, save
   inspect_data.py         print data-quality diagnostics over the saved table
-  schema.py                Pydantic schema-locked parse target (no LLM wired up yet)
+  schema.py                Pydantic schema-locked parse target for the LLM parser
   recommend.py              deterministic filter/rank/verdict logic (no LLM)
   validate_ground_truth.py validate data/ground_truth/*.json against schema.py
+  parse_ingredients.py      the actual LLM parser (Instructor + Groq), run once against ground truth
+  score_parser.py           scores parser_output.json against ground truth -- the 6b result
 tests/
   test_recommend.py         automated invariant/regression tests for recommend.py
 data/
@@ -451,3 +460,97 @@ hypertension, sugar for diabetes, saturated fat for cardiovascular); that
 critique was based on how generic front-of-pack systems work, not on what
 this codebase actually does. Worth double-checking a critique against the
 actual code before acting on it, even when the surrounding advice is sound.
+
+---
+
+## Phase 1, finally: the actual LLM parser, and a first real hallucination-rate result
+
+`src/parse_ingredients.py` and `src/score_parser.py`. This is the first time
+an LLM has touched this project — everything before this point was
+deterministic. Ran it once, against the 20-record ground truth set from
+weeks ago, to get vision.md 6b's actual reliability number.
+
+### Model substitution (documented, not hidden)
+
+`vision.md` names Llama 3. This Groq API key has **no Llama 3 chat model
+available** — `client.models.list()` shows only `meta-llama/llama-prompt-guard-2-*`,
+which are narrow prompt-injection classifiers, not general chat models,
+alongside `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and some audio/TTS
+models. Used `openai/gpt-oss-120b` instead — a real open-weight instruct
+model available on this key. The schema-locked methodology is identical
+either way; only the specific model differs from what vision.md names.
+
+### A mechanical finding before any scoring: Instructor's default mode failed outright
+
+`instructor.from_groq()` defaults to `Mode.TOOLS`. On the first real call,
+gpt-oss-120b returned a malformed tool call — it used a key named `"text"`
+instead of the schema's `"name"` for every ingredient. Groq's own
+server-side tool-schema validation rejected this with an immediate HTTP 400
+**before Instructor's retry-with-feedback loop ever got to see it** (a
+Pydantic ValidationError is retryable; a provider-level 400 is not, in this
+version of Instructor). Switched to `Mode.MD_JSON` (JSON embedded in the
+text response, validated by Instructor itself) and the same call succeeded
+on the first try. Worth knowing before assuming "schema-locked" alone
+guarantees a clean response on every provider/model combination.
+
+### Running it: rate limits are part of the reliability story too
+
+Groq's free tier caps at 8,000 tokens/minute. Running all 20 records back to
+back hit that limit once (record 10 of 20, HTTP 429) — Instructor's retry
+logic didn't recover from it automatically, so it was re-run individually
+and merged in by hand. Not a parser-quality issue, but a real operational
+constraint worth remembering before assuming a bigger benchmark run "just works."
+
+### The result
+
+```
+is_parseable accuracy: 18/20 (90%)
+On the 15 positive records: 122 ingredients predicted, 122 in ground truth
+Ingredient-level hallucination rate: 1/122 (0.8%)
+Ingredient-level miss rate: 0/122 (0.0%)
+```
+
+**On the 15 clean records, this is a strong result**: every single ground
+truth ingredient was found (0% miss rate), and only one predicted ingredient
+across all 122 had no match in the ground truth.
+
+**The headline "2/5 garbage records failed" needs unpacking, not just
+reporting.** Digging into what the model actually predicted for those two
+failures:
+
+- On the one genuinely unambiguous garbage record (pure OCR noise, `"ge
+  6072023 1532 cocoo prnunde hoy t..."`) and the two wrong-field-content
+  records (manufacturer address text; a leaked nutrition-table fragment),
+  the parser **correctly refused all 3/3**.
+- It only attempted extraction on the two records I had *already flagged in
+  the ground truth's own notes* as the hardest, most genuinely ambiguous
+  cases in the set — the multi-language garbled OCR scan (Becel) and the
+  Spanish text with the "octopus" artifact, both of which I explicitly wrote
+  up as "a real parser might reasonably attempt a low-confidence partial
+  extraction here instead of a flat refusal — that's a genuine design
+  decision, not a bug."
+- Critically, **every ingredient it produced on those two traces back to
+  literal text in the source** — including obviously garbled fragments like
+  `"voetinga valeus wet low-fat milk pusy skimmedao powder 7%"` and the word
+  `"octopus"` itself, transcribed faithfully rather than cleaned up or
+  invented. This is a real failure against my strict `is_parseable=False`
+  labeling — a stricter parser should have recognized these fragments as
+  untrustworthy and refused, or split cleanly parseable content (the
+  legitimate ingredients after `"ingredients:"` in the octopus record) from
+  the garbled prefix rather than blending both — but it is **not** the
+  "invents a clean, plausible ingredient list from nothing" failure mode the
+  benchmark exists to catch. That failure mode did not happen once in this run.
+- The single ingredient-level hallucination on a positive record
+  (`"Emulsifier"` as its own entry, on record `5060132285190`) is arguably
+  not even wrong: that's the exact record whose ground truth note already
+  flagged `"Emulsifier. Rapeseed Lecithin"` as ambiguous punctuation
+  requiring "inference beyond a purely literal reading" to merge into one
+  ingredient. The model's more literal reading (treating the
+  period-separated text as two entries) is a defensible alternate parse of
+  genuinely ambiguous source text, not a fabrication.
+
+**Caveat that still applies**: this ground truth was AI-drafted, not
+human-verified (see Phase 1 prep above). A human reviewer might legitimately
+score the two ambiguous "failures" and the `"Emulsifier"` split differently
+than this scoring script did. The numbers above are a real first result, not
+a defensible final claim for the IP without that review pass.
