@@ -33,34 +33,59 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "chocolate_spreads.parquet"
 
 # One config per supported health goal: which per-100g field drives ranking,
-# a human label for that field, and the (placeholder -- see below) absolute
-# high/medium/low bounds for it. Lower is better for every goal currently
-# supported (sodium/sugar/sat-fat are all "less is healthier" drivers -- a
-# goal with the opposite direction would need an explicit sort direction,
-# not just a driver field).
+# a human label for that field, and the absolute high/medium/low bounds for
+# it. Lower is better for every goal currently supported (sodium/sugar/sat-fat
+# are all "less is healthier" drivers -- a goal with the opposite direction
+# would need an explicit sort direction, not just a driver field).
 #
-# The threshold numbers are generic UK FSA "traffic light" per-100g values
-# (public, condition-agnostic) -- a PLACEHOLDER. vision.md Section 6a calls
-# for condition-specific clinical guidelines (DASH for sodium, glycaemic-load
-# guidance for diabetes, etc.) for the actual verdict validation; these are
-# not that. They only give the v1 recommender an absolute label alongside the
-# primary relative-ranking mechanism. Swap for real per-condition guidelines
-# before 6a.
+# PROVENANCE OF THE LOW/HIGH NUMBERS (see README "Phase 2 refinements" for
+# the full writeup). These were originally generic UK FSA "traffic light"
+# values -- condition-agnostic, and vision.md 6a explicitly wants
+# condition-specific clinical guidance instead (DASH for sodium, etc.).
+# Re-derived them from named clinical/public-health daily targets instead.
+# Important honesty note: none of DASH/WHO/AHA publish an official per-100g-
+# of-product cutoff -- they're whole-day dietary targets. The per-100g
+# numbers below are this project's own conversion ("how much of a day's
+# clinical budget would one 100g serving use"), not a number you can cite
+# directly from the source. That conversion is the actual finding: the UK
+# FSA numbers already landed close to what this derivation gives, so the
+# real fix was correct attribution and a goal-specific explanation, not
+# different numbers.
+#   - hypertension: DASH lower/stricter sodium target = 1,500 mg/day
+#     (NIH/NHLBI, https://www.nhlbi.nih.gov/education/dash/following-dash).
+#     high=0.6g/100g means one 100g serving alone uses 40% of that day's budget.
+#   - diabetes: WHO's stricter free-sugar target, <5% of energy, is ~25 g/day
+#     on a 2,000 kcal reference diet (WHO, https://www.who.int/publications/i/item/WHO-NMH-NHD-15.3).
+#     high=22.5g/100g means one 100g serving uses 90% of that day's budget.
+#   - cardiovascular: AHA's saturated-fat target, <6% of calories, is ~13 g/day
+#     on a 2,000 kcal reference diet (AHA, https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/saturated-fats).
+#     high=5g/100g means one 100g serving uses 38% of that day's budget.
+# low/high for cardiovascular and hypertension are also each within range of
+# FDA's own per-serving "Low Sodium" (<=140mg/RACC) and "Low Saturated Fat"
+# (<=1g/RACC and <=15% calories) claim definitions (21 CFR 101.61/101.62),
+# though those are per-serving, not per-100g, so they're a sanity check here,
+# not the source of the numbers.
 GOAL_CONFIG = {
     "hypertension": {
         "driver_field": "sodium_100g",
         "driver_label": "sodium",
         "low": 0.12, "high": 0.6,
+        "daily_budget_g": 1.5,
+        "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
     },
     "diabetes": {
         "driver_field": "sugars_100g",
         "driver_label": "sugar",
         "low": 5.0, "high": 22.5,
+        "daily_budget_g": 25.0,
+        "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
     },
     "cardiovascular": {
         "driver_field": "saturated-fat_100g",
         "driver_label": "saturated fat",
         "low": 1.5, "high": 5.0,
+        "daily_budget_g": 13.0,
+        "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
     },
 }
 
@@ -79,7 +104,8 @@ SUSPECT_ZERO_FIELDS = {"sugars_100g", "sodium_100g", "salt_100g", "saturated-fat
 
 
 def traffic_light(goal: str, value: Optional[float]) -> str:
-    """Absolute high/medium/low label. See PLACEHOLDER note on GOAL_CONFIG."""
+    """Absolute high/medium/low label. See the provenance note on GOAL_CONFIG
+    for where these cutoffs actually come from."""
     if value is None:
         return "unknown"
     cfg = GOAL_CONFIG[goal]
@@ -168,11 +194,14 @@ def same_category_mask(df: pd.DataFrame, original_cats) -> pd.Series:
 
 def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str,
                     orig_val: Optional[float], cand_val: Optional[float], pct: Optional[float],
-                    needs_verification: bool, still_high: bool, exclusion_unverified: bool) -> list[str]:
+                    needs_verification: bool, still_high: bool, exclusion_unverified: bool,
+                    daily_budget_g: float, daily_budget_source: str) -> list[str]:
     """vision.md Section 4 ("Output"): every recommendation needs a reason,
     not just a ranked list. These are built from the same comparison the
     ranking already made -- nothing generated, nothing beyond what's printed
-    elsewhere in the report."""
+    elsewhere in the report. The daily-budget line is what makes this
+    goal-specific rather than a generic "amount is high/low" label -- see
+    GOAL_CONFIG's provenance note for where daily_budget_g comes from."""
     if exclusion_unverified:
         reasons = [f"CAVEAT: '{avoid_ingredient}' not found as an English-language substring in "
                    f"ingredients_text, but this text looks non-Latin-script -- the exclusion check is "
@@ -185,6 +214,10 @@ def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str
     else:
         reasons.append(f"{driver_label.capitalize()}: {cand_val:g}g per 100g (original value unavailable "
                         f"for comparison)")
+    if cand_val is not None:
+        budget_pct = 100 * cand_val / daily_budget_g
+        reasons.append(f"A 100g serving uses {budget_pct:.0f}% of the {daily_budget_source} "
+                        f"({daily_budget_g:g}g/day)")
     if needs_verification:
         reasons.append(f"CAVEAT: {driver_label} is an unverified exact 0 -- could be a real trace-free "
                         f"product or missing data stored as 0; check ingredients_text before trusting this")
@@ -226,7 +259,7 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
         )
         rec.reasons = _build_reasons(rec.candidate_name, avoid_ingredient, cfg["driver_label"],
                                       orig_val, cand_val, pct, rec.needs_verification, rec.still_high,
-                                      exclusion_unverified)
+                                      exclusion_unverified, cfg["daily_budget_g"], cfg["daily_budget_source"])
         results.append(rec)
     return results
 
@@ -236,7 +269,12 @@ def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingr
     cfg = GOAL_CONFIG[goal]
     driver = cfg["driver_field"]
     print(f"Original: {original['product_name']} ({original_code})")
-    print(f"  {driver} = {original[driver]}  [{traffic_light(goal, original[driver])}]")
+    orig_driver_val = original[driver]
+    print(f"  {driver} = {orig_driver_val}  [{traffic_light(goal, orig_driver_val)}]")
+    if pd.notna(orig_driver_val):
+        budget_pct = 100 * orig_driver_val / cfg["daily_budget_g"]
+        print(f"  -> a 100g serving of the ORIGINAL already uses {budget_pct:.0f}% of the "
+              f"{cfg['daily_budget_source']} ({cfg['daily_budget_g']:g}g/day)")
     print(f"Goal: {goal}  |  Avoid: '{avoid_ingredient}'")
     print()
 

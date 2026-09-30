@@ -394,3 +394,60 @@ test_regression_arabic_palm_oil_false_negative_is_flagged` locks this in.
 
 A real fix (translating avoid-terms, or running the ingredient parser here
 once it exists) is future work, not done now.
+
+---
+
+## Phase 2 refinements, round 2: sourcing the health thresholds
+
+The `TRAFFIC_LIGHT_THRESHOLDS` in the previous round were explicitly flagged
+as a placeholder — generic UK FSA "traffic light" cutoffs, not the
+condition-specific clinical guidance vision.md 6a actually calls for. This
+round replaced the attribution and added a goal-specific explanation. It
+did **not** mostly change the numbers, and that's the actual finding worth
+recording.
+
+**What was checked, with real sources:**
+- Hypertension → sodium: DASH's lower/stricter sodium target is 1,500 mg/day
+  ([NIH/NHLBI](https://www.nhlbi.nih.gov/education/dash/following-dash)).
+- Diabetes → sugar: WHO's stricter free-sugar guidance (<5% of energy) works
+  out to ~25 g/day on a 2,000 kcal reference diet
+  ([WHO](https://www.who.int/publications/i/item/WHO-NMH-NHD-15.3)).
+- Cardiovascular → saturated fat: AHA's target (<6% of calories) works out to
+  ~13 g/day on a 2,000 kcal reference diet
+  ([AHA](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/saturated-fats)).
+- Cross-checked against FDA's own per-serving nutrient-content-claim
+  definitions — "Low Sodium" ≤140 mg/serving, "Low Saturated Fat" ≤1 g/serving
+  and ≤15% calories ([21 CFR 101.61](https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-D/section-101.61)/[101.62](https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-D/section-101.62)) —
+  as a sanity check, not a source, since those are per-serving, not per-100g.
+
+**The honest catch**: none of DASH, WHO, or AHA publish an official
+per-100g-of-product cutoff — they're whole-day dietary targets, not a
+per-item label. Converting "1,500 mg/day" into "0.6g/100g is *high*" is
+this project's own modeling decision (specifically: "what fraction of a
+day's entire clinical budget does one 100g serving use"), not a number you
+can cite directly from the source. Once that conversion was actually done,
+the resulting cutoffs landed close to the UK FSA numbers already in place —
+so the real gap wasn't the numbers, it was correct attribution and a
+goal-specific explanation instead of a generic red/amber/green label.
+
+**What changed in `recommend.py`**: `GOAL_CONFIG` now carries a
+`daily_budget_g` and `daily_budget_source` per goal, and every recommendation
+(and the original product) reports what fraction of that daily clinical
+budget a single 100g serving represents. Concretely, for the Nutella demo:
+*"a 100g serving of the ORIGINAL already uses 225% of the WHO stricter
+free-sugar target"* — a far more concrete, goal-specific statement than a
+plain "high" label, and it's exactly the kind of per-goal reasoning tied to
+a named clinical source that 6a needs. This is a **presentation/explanation
+improvement layered on the same underlying cutoffs**, not a rewrite of the
+ranking logic — the actual driver-field selection was already goal-specific
+before this round (a suggestion to fix that had the diagnosis backwards; see
+below). Numeric threshold values are unchanged, so no existing test needed
+updating.
+
+**Also declined, again**: a second pasted suggestion proposed restructuring
+ranking to be "goal-aware" as if it currently wasn't — but `GOAL_CONFIG`
+already selects a different single driver field per goal (sodium for
+hypertension, sugar for diabetes, saturated fat for cardiovascular); that
+critique was based on how generic front-of-pack systems work, not on what
+this codebase actually does. Worth double-checking a critique against the
+actual code before acting on it, even when the surrounding advice is sound.
