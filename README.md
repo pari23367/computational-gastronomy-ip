@@ -554,3 +554,51 @@ human-verified (see Phase 1 prep above). A human reviewer might legitimately
 score the two ambiguous "failures" and the `"Emulsifier"` split differently
 than this scoring script did. The numbers above are a real first result, not
 a defensible final claim for the IP without that review pass.
+
+### A real gap in the first run: every positive example was English
+
+The original 20 ground truth records were deliberately drawn from OFF's
+English-tagged subset to keep the first benchmark simple (documented back in
+Phase 1 prep). The consequence went unnoticed until it was pointed out
+directly: **all 15 "should successfully parse" examples were English**,
+despite only 94/500 (19%) of the actual fetched dataset being English-tagged
+-- the other 81% is French, German, Spanish, Arabic, and more. The only
+non-English text in the original set was inside the 5 garbage examples, and
+even those were corrupted OCR fragments, not a fair test of "can this parser
+read a clean foreign-language label." Given the Arabic palm-oil substring
+bug found earlier in `recommend.py`, this was a real hole, not a nitpick --
+the parser had never actually been tested on the case that matters most for
+this dataset.
+
+**Fix**: added 6 new positive records to the ground truth (2 French, 2
+German, 2 Spanish), chosen to cover allergen-marking styles not yet tested:
+capitalization-only (no underscore), capitalization *and* underscore
+together, and a separate "may contain traces" sentence in each language,
+independent of any inline markup. Ground truth ingredient names are kept in
+the original language, not translated, per the schema's "exactly as stated
+on the label" rule.
+
+**Result on the extended 26-record set**: all 6 new non-English records
+scored perfectly -- 0 hallucinated, 0 missed, in all three languages.
+Concretely, on the German record (`Zucker, Palmöl, _Haselnüsse_ (13%),
+_Magermilchpulver_ (8,7%), ..., Emulgator Lecithine (SOJA), Vanillin.`), the
+parser:
+- kept every ingredient name in German, not translated (`Zucker`, not
+  "sugar") -- answering a real open methodological question, since nothing
+  in the prompt explicitly forbade translation, only "extract literally"
+- correctly marked `Haselnüsse` and `Magermilchpulver` as allergens
+  (underscore-marked) and correctly did **not** mark `SOJA` as one (capitalized
+  but not underscored) -- matching this ground truth's established
+  underscore-only convention exactly, on a distinction it was never told about
+
+Updated totals across all 26 records: **92% is_parseable accuracy** (24/26),
+**0.6% ingredient-level hallucination rate** (1/166) and **0% miss rate**
+(0/166) on the 21 positive records. The two garbage-record failures are
+unchanged from before (still the same two records already flagged in the
+ground truth's own notes as genuinely ambiguous, not clean-cut garbage).
+
+This doesn't prove the parser is reliable on every language OFF contains --
+6 records across 3 languages is still a small sample, and Arabic (the
+language involved in the original recommender bug) still has zero coverage
+in the ground truth. That's the next gap worth closing, not a claim to make
+yet.

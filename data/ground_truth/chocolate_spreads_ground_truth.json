@@ -916,5 +916,322 @@
       "allergens_may_contain": [],
       "notes": "Text has a garbled Spanish/English prefix (including the nonsensical repeated word 'octopus', likely an OCR/translation artifact) followed by what reads like a real ingredient list after the literal marker 'ingredients:'. That second part is plausibly recoverable, but has its own residual noise ('in pa s', 'cocoa powder, lean' — probably 'lean cocoa powder' reordered) and guessing at it risks putting a wrong answer into the ground truth. Marked unparseable and kept as the deliberately hard case: a real parser might reasonably attempt a low-confidence partial extraction here instead of a flat refusal — that's a genuine design decision, not a bug."
     }
+  },
+  {
+    "product_name": "Pâte à tartiner noisettes et cacao",
+    "raw_text": "sucre, _noisettes_ 20%, huiles végétales (tournesol, colza), _lait_ écrémé en poudre, cacao maigre en poudre 5,5%, beurre de cacao, émulsifiant : lécithine de tournesol, extrait de vanille.\n\nPeut contenir d'autres _fruits à coque_.",
+    "parsed": {
+      "code": "3608580065340",
+      "source_field": "ingredients_text",
+      "language": "fr",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sucre",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "noisettes",
+          "percent": 20.0,
+          "is_allergen": true
+        },
+        {
+          "name": "huiles végétales (tournesol, colza)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lait écrémé en poudre",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "cacao maigre en poudre",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "beurre de cacao",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lécithine de tournesol",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "extrait de vanille",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "fruits à coque"
+      ],
+      "notes": "French label. Underscore markup on _noisettes_/_lait_ (inline allergens) plus a separate 'Peut contenir d'autres _fruits à coque_' (may contain other tree nuts) sentence, distinct from an inline mark. Ingredient names kept in French, not translated, per the schema's 'exactly as stated on the label' rule."
+    }
+  },
+  {
+    "product_name": "nutella",
+    "raw_text": "Sucre, huile de palme, _NOISETTES_ 13%, _LAIT_ écrémé en poudre 8,7%, cacao maigre 7,4%, émulsifiants : lécithines [_SOJA_] ; vanilline.",
+    "parsed": {
+      "code": "59032823",
+      "source_field": "ingredients_text",
+      "language": "fr",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sucre",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "huile de palme",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "NOISETTES",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "LAIT écrémé en poudre",
+          "percent": 8.7,
+          "is_allergen": true
+        },
+        {
+          "name": "cacao maigre",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "lécithines [SOJA]",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "vanilline",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "French label, same Nutella recipe with allergens marked via BOTH capitalization AND underscores (_NOISETTES_, _LAIT_, [_SOJA_]) -- a doubly-marked case not present in the original 20 English-only records."
+    }
+  },
+  {
+    "product_name": "Nutella",
+    "raw_text": "Zucker, Palmöl, _Haselnüsse_ (13%), _Magermilchpulver_ (8,7%), fettarmer Kakao (7,4 %), Emulgator Lecithine (SOJA), Vanillin.",
+    "parsed": {
+      "code": "4008400409627",
+      "source_field": "ingredients_text",
+      "language": "de",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Zucker",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Palmöl",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Haselnüsse",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "Magermilchpulver",
+          "percent": 8.7,
+          "is_allergen": true
+        },
+        {
+          "name": "fettarmer Kakao",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "Lecithine (SOJA)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Vanillin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "German label. Underscore allergen markup on _Haselnüsse_/_Magermilchpulver_. 'SOJA' is capitalized but NOT underscored -- per this ground truth's established convention (underscore = marked allergen, plain caps alone is not), NOT flagged as is_allergen, consistent with how plain '(soya)'/'(SOJA)' mentions were treated in the original English records."
+    }
+  },
+  {
+    "product_name": "Novi",
+    "raw_text": "Haselnüsse (45%), Zucker, Magerkakao (9%), Magermilchpulver, Kakaobutter. Kann Spuren von Soja enthalten.",
+    "parsed": {
+      "code": "8006380226001",
+      "source_field": "ingredients_text",
+      "language": "de",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Haselnüsse",
+          "percent": 45.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Zucker",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Magerkakao",
+          "percent": 9.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Magermilchpulver",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Kakaobutter",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "Soja"
+      ],
+      "notes": "'Kann Spuren von Soja enthalten' = 'May contain traces of soy' -- a separate may-contain sentence with no inline allergen markup in the ingredient list itself. No underscores or percentages on most items, a plainer format than the other German/French examples."
+    }
+  },
+  {
+    "product_name": "Crema al cacao",
+    "raw_text": "Azúcar, aceite vegetal (nabina, palma), cacao desgrasado 8,5%, leche desnatada en polvo, avellanas 4%, suero de leche en polvo, emulgente: lecitinas, aroma. Puede contener cacahuetes y otros frutos secos.",
+    "parsed": {
+      "code": "8480000674166",
+      "source_field": "ingredients_text",
+      "language": "es",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Azúcar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aceite vegetal (nabina, palma)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cacao desgrasado",
+          "percent": 8.5,
+          "is_allergen": false
+        },
+        {
+          "name": "leche desnatada en polvo",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "avellanas",
+          "percent": 4.0,
+          "is_allergen": false
+        },
+        {
+          "name": "suero de leche en polvo",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "lecitinas",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aroma",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "cacahuetes",
+        "otros frutos secos"
+      ],
+      "notes": "'nabina' is not a standard Spanish word for rapeseed oil (colza) -- kept as literally printed rather than silently corrected, possibly an OCR/label error. 'Puede contener...' is a separate may-contain sentence, no inline allergen markup."
+    }
+  },
+  {
+    "product_name": "Original",
+    "raw_text": "Azúcar, aceite de girasol alto oleico, cacao desgrasado en polvo 8,5%, manteca de cacao, _leche_ desnatada en polvo 4,5%, _avellanas_ 4%, sólidos _lácteos_, emulgente (lecitina de _soja_), aroma.",
+    "parsed": {
+      "code": "8410014474766",
+      "source_field": "ingredients_text",
+      "language": "es",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Azúcar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aceite de girasol alto oleico",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cacao desgrasado en polvo",
+          "percent": 8.5,
+          "is_allergen": false
+        },
+        {
+          "name": "manteca de cacao",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "leche desnatada en polvo",
+          "percent": 4.5,
+          "is_allergen": true
+        },
+        {
+          "name": "avellanas",
+          "percent": 4.0,
+          "is_allergen": true
+        },
+        {
+          "name": "sólidos lácteos",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "lecitina de soja",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "aroma",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": "Four separate inline underscore-marked allergens (_leche_, _avellanas_, _lácteos_, _soja_) in one ingredient list -- more allergen markers than any record in the original 20."
+    }
   }
 ]

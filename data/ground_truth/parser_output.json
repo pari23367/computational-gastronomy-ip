@@ -1065,5 +1065,328 @@
       "notes": "Ingredient list contains mixed Spanish and English fragments; extracted verbatim."
     },
     "error": null
+  },
+  {
+    "code": "3608580065340",
+    "raw_text": "sucre, _noisettes_ 20%, huiles végétales (tournesol, colza), _lait_ écrémé en poudre, cacao maigre en poudre 5,5%, beurre de cacao, émulsifiant : lécithine de tournesol, extrait de vanille.\n\nPeut contenir d'autres _fruits à coque_.",
+    "parser_output": {
+      "code": "3608580065340",
+      "source_field": "ingredients_text",
+      "language": "fr",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "sucre",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_noisettes_ 20%",
+          "percent": 20.0,
+          "is_allergen": true
+        },
+        {
+          "name": "huiles végétales (tournesol, colza)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_lait_ écrémé en poudre",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "cacao maigre en poudre 5,5%",
+          "percent": 5.5,
+          "is_allergen": false
+        },
+        {
+          "name": "beurre de cacao",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "émulsifiant : lécithine de tournesol",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "extrait de vanille",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "fruits à coque"
+      ],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "59032823",
+    "raw_text": "Sucre, huile de palme, _NOISETTES_ 13%, _LAIT_ écrémé en poudre 8,7%, cacao maigre 7,4%, émulsifiants : lécithines [_SOJA_] ; vanilline.",
+    "parser_output": {
+      "code": "59032823",
+      "source_field": "ingredients_text",
+      "language": "fr",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Sucre",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "huile de palme",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_NOISETTES_",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "_LAIT_ écrémé en poudre",
+          "percent": 8.7,
+          "is_allergen": true
+        },
+        {
+          "name": "cacao maigre",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "émulsifiants : lécithines [_SOJA_]",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "vanilline",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "4008400409627",
+    "raw_text": "Zucker, Palmöl, _Haselnüsse_ (13%), _Magermilchpulver_ (8,7%), fettarmer Kakao (7,4 %), Emulgator Lecithine (SOJA), Vanillin.",
+    "parser_output": {
+      "code": "4008400409627",
+      "source_field": "ingredients_text",
+      "language": "de",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Zucker",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Palmöl",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Haselnüsse",
+          "percent": 13.0,
+          "is_allergen": true
+        },
+        {
+          "name": "Magermilchpulver",
+          "percent": 8.7,
+          "is_allergen": true
+        },
+        {
+          "name": "fettarmer Kakao",
+          "percent": 7.4,
+          "is_allergen": false
+        },
+        {
+          "name": "Emulgator Lecithine (SOJA)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Vanillin",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "8006380226001",
+    "raw_text": "Haselnüsse (45%), Zucker, Magerkakao (9%), Magermilchpulver, Kakaobutter. Kann Spuren von Soja enthalten.",
+    "parser_output": {
+      "code": "8006380226001",
+      "source_field": "ingredients_text",
+      "language": "de",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Haselnüsse",
+          "percent": 45.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Zucker",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Magerkakao",
+          "percent": 9.0,
+          "is_allergen": false
+        },
+        {
+          "name": "Magermilchpulver",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "Kakaobutter",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "Soja"
+      ],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "8480000674166",
+    "raw_text": "Azúcar, aceite vegetal (nabina, palma), cacao desgrasado 8,5%, leche desnatada en polvo, avellanas 4%, suero de leche en polvo, emulgente: lecitinas, aroma. Puede contener cacahuetes y otros frutos secos.",
+    "parser_output": {
+      "code": "8480000674166",
+      "source_field": "ingredients_text",
+      "language": "es",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Azúcar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aceite vegetal (nabina, palma)",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cacao desgrasado",
+          "percent": 8.5,
+          "is_allergen": false
+        },
+        {
+          "name": "leche desnatada en polvo",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "avellanas",
+          "percent": 4.0,
+          "is_allergen": false
+        },
+        {
+          "name": "suero de leche en polvo",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "emulgente: lecitinas",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aroma",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [
+        "cacahuetes",
+        "otros frutos secos"
+      ],
+      "notes": null
+    },
+    "error": null
+  },
+  {
+    "code": "8410014474766",
+    "raw_text": "Azúcar, aceite de girasol alto oleico, cacao desgrasado en polvo 8,5%, manteca de cacao, _leche_ desnatada en polvo 4,5%, _avellanas_ 4%, sólidos _lácteos_, emulgente (lecitina de _soja_), aroma.",
+    "parser_output": {
+      "code": "8410014474766",
+      "source_field": "ingredients_text",
+      "language": "es",
+      "is_parseable": true,
+      "ingredients": [
+        {
+          "name": "Azúcar",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "aceite de girasol alto oleico",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "cacao desgrasado en polvo",
+          "percent": 8.5,
+          "is_allergen": false
+        },
+        {
+          "name": "manteca de cacao",
+          "percent": null,
+          "is_allergen": false
+        },
+        {
+          "name": "_leche_ desnatada en polvo",
+          "percent": 4.5,
+          "is_allergen": true
+        },
+        {
+          "name": "_avellanas_",
+          "percent": 4.0,
+          "is_allergen": true
+        },
+        {
+          "name": "sólidos _lácteos_",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "emulgente (lecitina de _soja_)",
+          "percent": null,
+          "is_allergen": true
+        },
+        {
+          "name": "aroma",
+          "percent": null,
+          "is_allergen": false
+        }
+      ],
+      "allergens_declared": [],
+      "allergens_may_contain": [],
+      "notes": null
+    },
+    "error": null
   }
 ]
