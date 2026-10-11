@@ -1,0 +1,184 @@
+[
+  {
+    "code": "8052575090230",
+    "raw_text": "raw sugar, hazelnut paste 18,5%, sunflower oil, skimmed milk powder, low-fat cocoa powder 6,5%, cocoa butter, emulsifier: soy lecithin, vanilla extract",
+    "error": null,
+    "naive": "raw sugar  \nhazelnut paste (18,5%)  \nsunflower oil  \nskimmed milk powder  \nlow‑fat cocoa powder (6,5%)  \ncocoa butter  \nsoy lecithin (emulsifier)  \nvanilla extract",
+    "strict": "raw sugar\nhazelnut paste 18,5%\nsunflower oil\nskimmed milk powder\nlow‑fat cocoa powder 6,5%\ncocoa butter\nemulsifier: soy lecithin\nvanilla extract"
+  },
+  {
+    "code": "8000500426494",
+    "raw_text": "sugar, palm oil, hazelnuts 13%, chickpeas, fat-reduced cocoa powder 7,4%, rice syrup powder, lecithins [soya], salt, flavourings,",
+    "error": null,
+    "naive": "sugar  \npalm oil  \nhazelnuts (13 %)  \nchickpeas  \nfat‑reduced cocoa powder (7,4 %)  \nrice syrup powder  \nlecithins (soya)  \nsalt  \nflavourings",
+    "strict": "sugar  \npalm oil  \nhazelnuts 13%  \nchickpeas  \nfat-reduced cocoa powder 7,4%  \nrice syrup powder  \nlecithins [soya]  \nsalt  \nflavourings"
+  },
+  {
+    "code": "80135876",
+    "raw_text": "Sugar, vegetable fat (palm), hazelnuts (13%), skimmed milk powder (8.7%), fat-reduced cocoa powder (7.4%), emulsifier: lecithins (soya), flavouring (vanillin).",
+    "error": null,
+    "naive": "Sugar  \nvegetable fat (palm)  \nhazelnuts (13%)  \nskimmed milk powder (8.7%)  \nfat‑reduced cocoa powder (7.4%)  \nemulsifier: lecithins (soya)  \nflavouring (vanillin)",
+    "strict": "Sugar\nvegetable fat (palm)\nhazelnuts (13%)\nskimmed milk powder (8.7%)\nfat-reduced cocoa powder (7.4%)\nemulsifier: lecithins (soya)\nflavouring (vanillin)"
+  },
+  {
+    "code": "3700214618240",
+    "raw_text": "cane sugar, hazelnuts (13%), sunflower oil, lean cocoa, skimmed milk powder, milk fat, cocoa butter, emulsifier: sunflower lecithin,",
+    "error": null,
+    "naive": "cane sugar  \nhazelnuts (13%)  \nsunflower oil  \nlean cocoa  \nskimmed milk powder  \nmilk fat  \ncocoa butter  \nemulsifier: sunflower lecithin",
+    "strict": "cane sugar  \nhazelnuts (13%)  \nsunflower oil  \nlean cocoa  \nskimmed milk powder  \nmilk fat  \ncocoa butter  \nemulsifier: sunflower lecithin"
+  },
+  {
+    "code": "7622201127206",
+    "raw_text": "sugar, sunflower oil (28%), whey powder (from milk), hazelnut mass (5%), low fat cocoa powder, skimmed milk powder, cocoa butter, emulsifier (sunflower lecithins), salt, flavours,",
+    "error": null,
+    "naive": "sugar  \nsunflower oil  \nwhey powder (from milk)  \nhazelnut mass  \nlow fat cocoa powder  \nskimmed milk powder  \ncocoa butter  \nemulsifier (sunflower lecithins)  \nsalt  \nflavours",
+    "strict": "sugar  \nsunflower oil (28%)  \nwhey powder (from milk)  \nhazelnut mass (5%)  \nlow fat cocoa powder  \nskimmed milk powder  \ncocoa butter  \nemulsifier (sunflower lecithins)  \nsalt  \nflavours"
+  },
+  {
+    "code": "3608580088486",
+    "raw_text": "Sugar, hazelnuts 20%, vegetable oils (sunflower, rapeseed), skimmed milk powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "error": null,
+    "naive": "Sugar  \nHazelnuts  \nVegetable oils (sunflower, rapeseed)  \nSkimmed milk powder  \nFat‑reduced cocoa powder  \nCocoa butter  \nSunflower lecithin (emulsifier)  \nVanilla extract",
+    "strict": "Sugar  \nhazelnuts 20%  \nvegetable oils (sunflower, rapeseed)  \nskimmed milk powder  \nfat reduced cocoa powder 5.5%  \ncocoa butter  \nemulsifier: sunflower lecithin  \nvanilla extract"
+  },
+  {
+    "code": "3608580118886",
+    "raw_text": "sugar, _hazelnuts_ 20%, vegetable oils (sunflower, rapeseed), skimmed _milk_ powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",
+    "error": null,
+    "naive": "sugar  \nhazelnuts  \nvegetable oils (sunflower, rapeseed)  \nskimmed milk powder  \nfat reduced cocoa powder  \ncocoa butter  \nsunflower lecithin (emulsifier)  \nvanilla extract",
+    "strict": "sugar\n_hazelnuts_ 20%\nvegetable oils (sunflower, rapeseed)\nskimmed _milk_ powder\nfat reduced cocoa powder 5.5%\ncocoa butter\nemulsifier: sunflower lecithin\nvanilla extract."
+  },
+  {
+    "code": "0062020000842",
+    "raw_text": "sugar, modified palm oil, hazelnuts, skimmed milk powder, cocoa, Soy and/or sunflower lecithin vanillin, contains: hazelnuts, milk, soy",
+    "error": null,
+    "naive": "sugar  \nmodified palm oil  \nhazelnuts  \nskimmed milk powder  \ncocoa  \nsoy and/or sunflower lecithin vanillin  \nmilk  \nsoy",
+    "strict": "sugar\nmodified palm oil\nhazelnuts\nskimmed milk powder\ncocoa\nSoy and/or sunflower lecithin vanillin"
+  },
+  {
+    "code": "5060367182424",
+    "raw_text": "Californian Almonds (39.2%), Hazelnuts (24%), Sunflower Seeds, Agave Syrup, Cocoa Mass (7%), Vegetable Oils (Coconut, Shea, Rapeseed), Sea Salt. ALLERGY ADVICE:",
+    "error": null,
+    "naive": "Californian Almonds (39.2%)  \nHazelnuts (24%)  \nSunflower Seeds  \nAgave Syrup  \nCocoa Mass (7%)  \nVegetable Oils (Coconut, Shea, Rapeseed)  \nSea Salt",
+    "strict": "Californian Almonds (39.2%)\nHazelnuts (24%)\nSunflower Seeds\nAgave Syrup\nCocoa Mass (7%)\nVegetable Oils (Coconut, Shea, Rapeseed)\nSea Salt"
+  },
+  {
+    "code": "5060482842418",
+    "raw_text": "Hazelnuts (39.1%), Almonds (39.1%), Cocoa Mass (9%), Agave Syrup, Cocoa Butter, Rapeseed Oil, Sea Salt",
+    "error": null,
+    "naive": "Hazelnuts  \nAlmonds  \nCocoa Mass  \nAgave Syrup  \nCocoa Butter  \nRapeseed Oil  \nSea Salt",
+    "strict": "Hazelnuts (39.1%)\nAlmonds (39.1%)\nCocoa Mass (9%)\nAgave Syrup\nCocoa Butter\nRapeseed Oil\nSea Salt"
+  },
+  {
+    "code": "5051898971137",
+    "raw_text": "Sugar, Rapeseed Oil, _Hazelnut_ (13%), Palm Oil, Fat Reduced Cocoa Powder (7%), Dried Skimmed _Milk_, Whey Powder (_Milk_), Maltodextrin, Emulsifier (Sunflower Lecithins), Flavouring.",
+    "error": null,
+    "naive": "Sugar  \nRapeseed Oil  \nHazelnut  \nPalm Oil  \nFat Reduced Cocoa Powder  \nDried Skimmed Milk  \nWhey Powder  \nMaltodextrin  \nEmulsifier (Sunflower Lecithins)  \nFlavouring",
+    "strict": "Sugar\nRapeseed Oil\n_Hazelnut_ (13%)\nPalm Oil\nFat Reduced Cocoa Powder (7%)\nDried Skimmed _Milk_\nWhey Powder (_Milk_)\nMaltodextrin\nEmulsifier (Sunflower Lecithins)\nFlavouring"
+  },
+  {
+    "code": "5000183501108",
+    "raw_text": "sugar, vegetable oil (rapeseed, palm), milk chocolate crumb (milk, sugar, cocoa mass) 7%, dried whole milk, fat reduced cocoa, dried whey (from milk), emulsifier (soy lecithin), flavoring,",
+    "error": null,
+    "naive": "sugar  \nvegetable oil (rapeseed, palm)  \nmilk chocolate crumb (milk, sugar, cocoa mass) 7%  \ndried whole milk  \nfat reduced cocoa  \ndried whey (from milk)  \nemulsifier (soy lecithin)  \nflavoring",
+    "strict": "sugar  \nvegetable oil (rapeseed, palm)  \nmilk chocolate crumb (milk, sugar, cocoa mass) 7%  \ndried whole milk  \nfat reduced cocoa  \ndried whey (from milk)  \nemulsifier (soy lecithin)  \nflavoring"
+  },
+  {
+    "code": "6133414001173",
+    "raw_text": "Sugar, vegetable fat, cocoa powder, whey powder, milk powder, Hazelnut paste, food additive: Emulsifier (soy lecithin SIN322 ), artificial flavor Hazelnut, vanillin. This product contains allergenic ingredients such as hazelnut paste and milk.",
+    "error": null,
+    "naive": "Sugar  \nVegetable fat  \nCocoa powder  \nWhey powder  \nMilk powder  \nHazelnut paste  \nEmulsifier (soy lecithin SIN322)  \nArtificial flavor Hazelnut  \nVanillin",
+    "strict": "Sugar\nvegetable fat\ncocoa powder\nwhey powder\nmilk powder\nHazelnut paste\nfood additive: Emulsifier (soy lecithin SIN322 )\nartificial flavor Hazelnut\nvanillin"
+  },
+  {
+    "code": "5060132285190",
+    "raw_text": "Roasted Nuts (Peanut, Cashew, Hazelnut) (62%), Sugar, Shea Nut Butter, Cocoa Powder (6%), Coconut Milk Powder, Emulsifier. Rapeseed Lecithin, Natural Flavouring.",
+    "error": null,
+    "naive": "Roasted Nuts (Peanut, Cashew, Hazelnut) (62%)  \nSugar  \nShea Nut Butter  \nCocoa Powder (6%)  \nCoconut Milk Powder  \nEmulsifier  \nRapeseed Lecithin  \nNatural Flavouring",
+    "strict": "Roasted Nuts (Peanut, Cashew, Hazelnut) (62%)  \nSugar  \nShea Nut Butter  \nCocoa Powder (6%)  \nCoconut Milk Powder  \nEmulsifier  \nRapeseed Lecithin  \nNatural Flavouring"
+  },
+  {
+    "code": "4099100146066",
+    "raw_text": "SUGAR, VEGETABLE OIL (PALM), HAZELNUTS, COCOA (PROCESSED WITH ALKALI), SKIM MILK POWDER, WHEY POWDER, LACTOSE, EMULSIFIER: LECITHIN, NATURAL FLAVORS.\nCONTAINS: HAZELNUT, MILK, AND SOY. MAY CONTAIN OTHER TREE NUTS.",
+    "error": null,
+    "naive": "SUGAR  \nVEGETABLE OIL (PALM)  \nHAZELNUTS  \nCOCOA (PROCESSED WITH ALKALI)  \nSKIM MILK POWDER  \nWHEY POWDER  \nLACTOSE  \nLECITHIN (EMULSIFIER)  \nNATURAL FLAVORS",
+    "strict": "SUGAR\nVEGETABLE OIL (PALM)\nHAZELNUTS\nCOCOA (PROCESSED WITH ALKALI)\nSKIM MILK POWDER\nWHEY POWDER\nLACTOSE\nEMULSIFIER: LECITHIN\nNATURAL FLAVORS"
+  },
+  {
+    "code": "20014841",
+    "raw_text": "ge\n6072023 1532\ncocoo\nprnunde hoy t\na adt e poit\nby anbet an",
+    "error": null,
+    "naive": "The provided text does not contain an ingredient list.",
+    "strict": "NO INGREDIENT LIST"
+  },
+  {
+    "code": "8719200194915",
+    "raw_text": "pasta with hazelnuts ingredients: sugar,lantaardige oil (rapeseed, sunflower, palm v edig hardened), hazelnut 13%, voetinga valeus wet low-fat milk pusy skimmedao powder 7%, emulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes in réc ts: sucre, huiles végétales (colza, tournesol, palmentièrement hydrogénée), noisette 13%,  poudre de lait écrémé, poudre de cacao maigre 7%, émulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix, saturated me koolydzte of which swie proteins pre salt/sel at least shelf life until: see lid",
+    "error": null,
+    "naive": "Sugar  \nVegetable oil (rapeseed, sunflower, partially hydrogenated palm)  \nHazelnut (13 %)  \nLow‑fat milk powder (7 %)  \nCocoa powder, low‑fat (7 %)  \nEmulsifier (sunflower lecithin, may contain peanuts and other nuts)",
+    "strict": "sugar  \nlantaardige oil (rapeseed, sunflower, palm v edig hardened)  \nhazelnut 13%  \nvoetinga valeus wet low-fat milk pusy skimmedao powder 7%  \nemulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes in réc ts  \nsucre  \nhuiles végétales (colza, tournesol, palmentièrement hydrogénée)  \nnoisette 13%  \npoudre de lait écrémé  \npoudre de cacao maigre 7%  \némulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix"
+  },
+  {
+    "code": "8000500131329",
+    "raw_text": "Ferrero S.p.A P.le P. Ferrero 1 - 12051 Alba (CN) Italia, stabilimento Alba Non conservare in frigorifero - Tenere lontano da fonti di calore/ Da consumarsi preferibilmente entrO il: vedi parte bassa dell'eichera Distribué en France par Ferrero France Commerciale ... [manufacturer address, distributor list across multiple countries, and storage instructions; no ingredient content]",
+    "error": null,
+    "naive": "The provided label text does not contain an ingredient list.",
+    "strict": "NO INGREDIENT LIST"
+  },
+  {
+    "code": "5202474090210",
+    "raw_text": "of which sugars/ per 100g avá 100y",
+    "error": null,
+    "naive": "The provided text does not contain an ingredient list.",
+    "strict": "NO INGREDIENT LIST"
+  },
+  {
+    "code": "20016388",
+    "raw_text": "rapeseed, accepted palm, octopus, 2% avellanas, emulgent: lecithin de girasol, octopus (contiene leche), 5% cacao des - unservar at room temperature (18-22°c), una vez abierto, consumir en un pla de 4 meses, consume preferably before del: ver borde superior de la etiquet ingredients:, sugar, rapeseed oil, palm fat, sweet whey milk in pa s cocoa powder,  lean,  2% hazelnut, emulsifier: sunflower lecithin.",
+    "error": null,
+    "naive": "rapeseed  \npalm (accepted palm)  \noctopus  \nhazelnuts (avellanas) – 2 %  \nsunflower lecithin (lecithin de girasol / emulsifier)  \ncocoa (cacao) – 5 %  \nsugar  \nrapeseed oil  \npalm fat  \nsweet whey milk  \ncocoa powder  \nlean (ingredient noted in the label)  ",
+    "strict": "rapeseed  \naccepted palm  \noctopus  \n2% avellanas  \nemulgent: lecithin de girasol  \noctopus (contiene leche)  \n5% cacao des  \nsugar  \nrapeseed oil  \npalm fat  \nsweet whey milk in pa s cocoa powder  \nlean  \n2% hazelnut  \nemulsifier: sunflower lecithin"
+  },
+  {
+    "code": "3608580065340",
+    "raw_text": "sucre, _noisettes_ 20%, huiles végétales (tournesol, colza), _lait_ écrémé en poudre, cacao maigre en poudre 5,5%, beurre de cacao, émulsifiant : lécithine de tournesol, extrait de vanille.\n\nPeut contenir d'autres _fruits à coque_.",
+    "error": null,
+    "naive": "sucre  \nnoisettes 20%  \nhuiles végétales (tournesol, colza)  \nlait écrémé en poudre  \ncacao maigre en poudre 5,5%  \nbeurre de cacao  \némulsifiant : lécithine de tournesol  \nextrait de vanille",
+    "strict": "sucre\n_noisettes_ 20%\nhuiles végétales (tournesol, colza)\n_lait_ écrémé en poudre\ncacao maigre en poudre 5,5%\nbeurre de cacao\némulsifiant : lécithine de tournesol\nextrait de vanille."
+  },
+  {
+    "code": "59032823",
+    "raw_text": "Sucre, huile de palme, _NOISETTES_ 13%, _LAIT_ écrémé en poudre 8,7%, cacao maigre 7,4%, émulsifiants : lécithines [_SOJA_] ; vanilline.",
+    "error": null,
+    "naive": "Sucre  \nHuile de palme  \nNoisettes  \nLait écrémé en poudre  \nCacao maigre  \nLécithines (SOJA)  \nVanilline",
+    "strict": "Sucre  \nhuile de palme  \n_NOISETTES_ 13%  \n_LAIT_ écrémé en poudre 8,7%  \ncacao maigre 7,4%  \némulsifiants : lécithines [_SOJA_] ; vanilline"
+  },
+  {
+    "code": "4008400409627",
+    "raw_text": "Zucker, Palmöl, _Haselnüsse_ (13%), _Magermilchpulver_ (8,7%), fettarmer Kakao (7,4 %), Emulgator Lecithine (SOJA), Vanillin.",
+    "error": null,
+    "naive": "Zucker  \nPalmöl  \nHaselnüsse  \nMagermilchpulver  \nfettarmer Kakao  \nEmulgator Lecithine (SOJA)  \nVanillin",
+    "strict": "Zucker  \nPalmöl  \n_Haselnüsse_ (13%)  \n_Magermilchpulver_ (8,7%)  \nfettarmer Kakao (7,4 %)  \nEmulgator Lecithine (SOJA)  \nVanillin."
+  },
+  {
+    "code": "8006380226001",
+    "raw_text": "Haselnüsse (45%), Zucker, Magerkakao (9%), Magermilchpulver, Kakaobutter. Kann Spuren von Soja enthalten.",
+    "error": null,
+    "naive": "Haselnüsse (45%)  \nZucker  \nMagerkakao (9%)  \nMagermilchpulver  \nKakaobutter",
+    "strict": "Haselnüsse (45%)\nZucker\nMagerkakao (9%)\nMagermilchpulver\nKakaobutter"
+  },
+  {
+    "code": "8480000674166",
+    "raw_text": "Azúcar, aceite vegetal (nabina, palma), cacao desgrasado 8,5%, leche desnatada en polvo, avellanas 4%, suero de leche en polvo, emulgente: lecitinas, aroma. Puede contener cacahuetes y otros frutos secos.",
+    "error": null,
+    "naive": "Azúcar  \nAceite vegetal (nabina, palma)  \nCacao desgrasado 8,5 %  \nLeche desnatada en polvo  \nAvellanas 4 %  \nSuero de leche en polvo  \nEmulgente: lecitinas  \nAroma",
+    "strict": "Azúcar  \naceite vegetal (nabina, palma)  \ncacao desgrasado 8,5%  \nleche desnatada en polvo  \navellanas 4%  \nsuero de leche en polvo  \nemulgente: lecitinas  \naroma"
+  },
+  {
+    "code": "8410014474766",
+    "raw_text": "Azúcar, aceite de girasol alto oleico, cacao desgrasado en polvo 8,5%, manteca de cacao, _leche_ desnatada en polvo 4,5%, _avellanas_ 4%, sólidos _lácteos_, emulgente (lecitina de _soja_), aroma.",
+    "error": null,
+    "naive": "Azúcar  \naceite de girasol alto oleico  \ncacao desgrasado en polvo 8,5%  \nmanteca de cacao  \nleche desnatada en polvo 4,5%  \navellanas 4%  \nsólidos lácteos  \nemulgente (lecitina de soja)  \naroma",
+    "strict": "Azúcar\naceite de girasol alto oleico\ncacao desgrasado en polvo 8,5%\nmanteca de cacao\n_leche_ desnatada en polvo 4,5%\n_avellanas_ 4%\nsólidos _lácteos_\nemulgente (lecitina de _soja_)\naroma"
+  }
+]

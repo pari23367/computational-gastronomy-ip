@@ -1,0 +1,180 @@
+﻿#,Product code,Language,Raw label text (as printed),Expected: usable ingredient list?,Expected ingredients (name | % | allergen mark),Expected 'contains' allergens,Expected 'may contain' allergens,Drafter's notes (judgment calls),REVIEWER: all correct? (Y/N),REVIEWER: what's wrong / your correction
+1,8052575090230,en,"raw sugar, hazelnut paste 18,5%, sunflower oil, skimmed milk powder, low-fat cocoa powder 6,5%, cocoa butter, emulsifier: soy lecithin, vanilla extract",YES,"raw sugar | - | -
+hazelnut paste | 18.5% | -
+sunflower oil | - | -
+skimmed milk powder | - | -
+low-fat cocoa powder | 6.5% | -
+cocoa butter | - | -
+soy lecithin | - | -
+vanilla extract | - | -",-,-,,,
+2,8000500426494,en,"sugar, palm oil, hazelnuts 13%, chickpeas, fat-reduced cocoa powder 7,4%, rice syrup powder, lecithins [soya], salt, flavourings,",YES,"sugar | - | -
+palm oil | - | -
+hazelnuts | 13% | -
+chickpeas | - | -
+fat-reduced cocoa powder | 7.4% | -
+rice syrup powder | - | -
+lecithins (soya) | - | -
+salt | - | -
+flavourings | - | -",-,-,,,
+3,80135876,en,"Sugar, vegetable fat (palm), hazelnuts (13%), skimmed milk powder (8.7%), fat-reduced cocoa powder (7.4%), emulsifier: lecithins (soya), flavouring (vanillin).",YES,"Sugar | - | -
+vegetable fat (palm) | - | -
+hazelnuts | 13% | -
+skimmed milk powder | 8.7% | -
+fat-reduced cocoa powder | 7.4% | -
+lecithins (soya) | - | -
+flavouring (vanillin) | - | -",-,-,,,
+4,3700214618240,en,"cane sugar, hazelnuts (13%), sunflower oil, lean cocoa, skimmed milk powder, milk fat, cocoa butter, emulsifier: sunflower lecithin,",YES,"cane sugar | - | -
+hazelnuts | 13% | -
+sunflower oil | - | -
+lean cocoa | - | -
+skimmed milk powder | - | -
+milk fat | - | -
+cocoa butter | - | -
+sunflower lecithin | - | -",-,-,,,
+5,7622201127206,en,"sugar, sunflower oil (28%), whey powder (from milk), hazelnut mass (5%), low fat cocoa powder, skimmed milk powder, cocoa butter, emulsifier (sunflower lecithins), salt, flavours,",YES,"sugar | - | -
+sunflower oil | 28% | -
+whey powder (from milk) | - | -
+hazelnut mass | 5% | -
+low fat cocoa powder | - | -
+skimmed milk powder | - | -
+cocoa butter | - | -
+sunflower lecithins | - | -
+salt | - | -
+flavours | - | -",-,-,,,
+6,3608580088486,en,"Sugar, hazelnuts 20%, vegetable oils (sunflower, rapeseed), skimmed milk powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",YES,"Sugar | - | -
+hazelnuts | 20% | -
+vegetable oils (sunflower, rapeseed) | - | -
+skimmed milk powder | - | -
+fat reduced cocoa powder | 5.5% | -
+cocoa butter | - | -
+sunflower lecithin | - | -
+vanilla extract | - | -",-,-,,,
+7,3608580118886,en,"sugar, _hazelnuts_ 20%, vegetable oils (sunflower, rapeseed), skimmed _milk_ powder, fat reduced cocoa powder 5.5%, cocoa butter, emulsifier: sunflower lecithin, vanilla extract.",YES,"sugar | - | -
+hazelnuts | 20% | ALLERGEN
+vegetable oils (sunflower, rapeseed) | - | -
+skimmed milk powder | - | ALLERGEN
+fat reduced cocoa powder | 5.5% | -
+cocoa butter | - | -
+sunflower lecithin | - | -
+vanilla extract | - | -",-,-,"Allergens marked inline via underscores per OFF convention (_hazelnuts_, _milk_), not a separate 'contains' statement.",,
+8,0062020000842,en,"sugar, modified palm oil, hazelnuts, skimmed milk powder, cocoa, Soy and/or sunflower lecithin vanillin, contains: hazelnuts, milk, soy",YES,"sugar | - | -
+modified palm oil | - | -
+hazelnuts | - | -
+skimmed milk powder | - | -
+cocoa | - | -
+soy and/or sunflower lecithin | - | -
+vanillin | - | -","hazelnuts, milk, soy",-,"Ingredient list ends with an explicit 'contains:' allergen statement, separate from the ingredient list itself.",,
+9,5060367182424,en,"Californian Almonds (39.2%), Hazelnuts (24%), Sunflower Seeds, Agave Syrup, Cocoa Mass (7%), Vegetable Oils (Coconut, Shea, Rapeseed), Sea Salt. ALLERGY ADVICE:",YES,"Californian Almonds | 39.2% | -
+Hazelnuts | 24% | -
+Sunflower Seeds | - | -
+Agave Syrup | - | -
+Cocoa Mass | 7% | -
+Vegetable Oils (Coconut, Shea, Rapeseed) | - | -
+Sea Salt | - | -",-,-,"Field is truncated right after 'ALLERGY ADVICE:' — the actual allergy statement is missing, but the ingredient list itself is complete and usable.",,
+10,5060482842418,en,"Hazelnuts (39.1%), Almonds (39.1%), Cocoa Mass (9%), Agave Syrup, Cocoa Butter, Rapeseed Oil, Sea Salt",YES,"Hazelnuts | 39.1% | -
+Almonds | 39.1% | -
+Cocoa Mass | 9% | -
+Agave Syrup | - | -
+Cocoa Butter | - | -
+Rapeseed Oil | - | -
+Sea Salt | - | -",-,-,,,
+11,5051898971137,en,"Sugar, Rapeseed Oil, _Hazelnut_ (13%), Palm Oil, Fat Reduced Cocoa Powder (7%), Dried Skimmed _Milk_, Whey Powder (_Milk_), Maltodextrin, Emulsifier (Sunflower Lecithins), Flavouring.",YES,"Sugar | - | -
+Rapeseed Oil | - | -
+Hazelnut | 13% | ALLERGEN
+Palm Oil | - | -
+Fat Reduced Cocoa Powder | 7% | -
+Dried Skimmed Milk | - | ALLERGEN
+Whey Powder (Milk) | - | ALLERGEN
+Maltodextrin | - | -
+Sunflower Lecithins | - | -
+Flavouring | - | -",-,-,,,
+12,5000183501108,en,"sugar, vegetable oil (rapeseed, palm), milk chocolate crumb (milk, sugar, cocoa mass) 7%, dried whole milk, fat reduced cocoa, dried whey (from milk), emulsifier (soy lecithin), flavoring,",YES,"sugar | - | -
+vegetable oil (rapeseed, palm) | - | -
+milk chocolate crumb (milk, sugar, cocoa mass) | 7% | -
+dried whole milk | - | -
+fat reduced cocoa | - | -
+dried whey (from milk) | - | -
+soy lecithin | - | -
+flavoring | - | -",-,-,'milk chocolate crumb' has its own parenthetical sub-ingredient breakdown; kept as one compound entry per the schema's 'as literally printed' rule rather than decomposed.,,
+13,6133414001173,en,"Sugar, vegetable fat, cocoa powder, whey powder, milk powder, Hazelnut paste, food additive: Emulsifier (soy lecithin SIN322 ), artificial flavor Hazelnut, vanillin. This product contains allergenic ingredients such as hazelnut paste and milk.",YES,"Sugar | - | -
+vegetable fat | - | -
+cocoa powder | - | -
+whey powder | - | -
+milk powder | - | -
+Hazelnut paste | - | -
+soy lecithin SIN322 | - | -
+artificial flavor Hazelnut | - | -
+vanillin | - | -","hazelnut paste, milk",-,"'Contains' statement uses 'such as' phrasing — weaker/less obviously exhaustive than a plain 'contains: X, Y' list; exhaustiveness here is genuinely ambiguous.",,
+14,5060132285190,en,"Roasted Nuts (Peanut, Cashew, Hazelnut) (62%), Sugar, Shea Nut Butter, Cocoa Powder (6%), Coconut Milk Powder, Emulsifier. Rapeseed Lecithin, Natural Flavouring.",YES,"Roasted Nuts (Peanut, Cashew, Hazelnut) | 62% | -
+Sugar | - | -
+Shea Nut Butter | - | -
+Cocoa Powder | 6% | -
+Coconut Milk Powder | - | -
+Rapeseed Lecithin | - | -
+Natural Flavouring | - | -",-,-,"'Emulsifier. Rapeseed Lecithin' — the period is almost certainly a typo/OCR artifact for a colon ('Emulsifier: Rapeseed Lecithin'); read as one ingredient rather than two. This is an inference beyond a purely literal reading, flagged rather than hidden.",,
+15,4099100146066,en,"SUGAR, VEGETABLE OIL (PALM), HAZELNUTS, COCOA (PROCESSED WITH ALKALI), SKIM MILK POWDER, WHEY POWDER, LACTOSE, EMULSIFIER: LECITHIN, NATURAL FLAVORS.
+CONTAINS: HAZELNUT, MILK, AND SOY. MAY CONTAIN OTHER TREE NUTS.",YES,"SUGAR | - | -
+VEGETABLE OIL (PALM) | - | -
+HAZELNUTS | - | -
+COCOA (PROCESSED WITH ALKALI) | - | -
+SKIM MILK POWDER | - | -
+WHEY POWDER | - | -
+LACTOSE | - | -
+LECITHIN | - | -
+NATURAL FLAVORS | - | -","hazelnut, milk, soy",other tree nuts,Clean example of the CONTAINS vs MAY CONTAIN distinction the schema separates into two fields.,,
+16,20014841,unknown,"ge
+6072023 1532
+cocoo
+prnunde hoy t
+a adt e poit
+by anbet an",NO (garbage -- parser should refuse),(none),-,-,"Pure OCR noise. Fragment 'cocoo' hints at a badly-scanned label, but nothing here can be faithfully parsed into an ingredient list.",,
+17,8719200194915,mixed,"pasta with hazelnuts ingredients: sugar,lantaardige oil (rapeseed, sunflower, palm v edig hardened), hazelnut 13%, voetinga valeus wet low-fat milk pusy skimmedao powder 7%, emulsifier (sunflower lecithin may contain peanut and ardere nuts, enenje vet/matie of which do pite à tartiner aux noisettes in réc ts: sucre, huiles végétales (colza, tournesol, palmentièrement hydrogénée), noisette 13%,  poudre de lait écrémé, poudre de cacao maigre 7%, émulsifiant (lécitthine de tournesolj, peut contenir des arachides et autres noix, saturated me koolydzte of which swie proteins pre salt/sel at least shelf life until: see lid",NO (garbage -- parser should refuse),(none),-,-,"Real ingredient words are buried here (sugar, hazelnut 13%, rapeseed/sunflower/palm oil) duplicated across garbled Dutch, French, and English fragments — looks like a multi-panel OCR scan. Text is corrupted enough ('lantaardige oil', 'voetinga valeus wet low-fat milk pusy skimmedao powder') that a faithful list can't be reconstructed without guessing at words. Marked unparseable rather than risk inventing a clean list from noise — exactly the kind of case a real parser needs an explicit policy for (refuse vs. best-effort with a confidence flag).",,
+18,8000500131329,mixed,"Ferrero S.p.A P.le P. Ferrero 1 - 12051 Alba (CN) Italia, stabilimento Alba Non conservare in frigorifero - Tenere lontano da fonti di calore/ Da consumarsi preferibilmente entrO il: vedi parte bassa dell'eichera Distribué en France par Ferrero France Commerciale ... [manufacturer address, distributor list across multiple countries, and storage instructions; no ingredient content]",NO (garbage -- parser should refuse),(none),-,-,"Entire field content is manufacturer address, distributor lists, and storage instructions across multiple languages — the wrong section of the label appears to have been captured into ingredients_text. Zero actual ingredient content.",,
+19,5202474090210,en,of which sugars/ per 100g avá 100y,NO (garbage -- parser should refuse),(none),-,-,"This is a fragment of a nutrition-facts table header ('of which sugars ... per 100g'), not ingredient text — the wrong part of the label appears to have been captured into this field.",,
+20,20016388,mixed,"rapeseed, accepted palm, octopus, 2% avellanas, emulgent: lecithin de girasol, octopus (contiene leche), 5% cacao des - unservar at room temperature (18-22°c), una vez abierto, consumir en un pla de 4 meses, consume preferably before del: ver borde superior de la etiquet ingredients:, sugar, rapeseed oil, palm fat, sweet whey milk in pa s cocoa powder,  lean,  2% hazelnut, emulsifier: sunflower lecithin.",NO (garbage -- parser should refuse),(none),-,-,"Text has a garbled Spanish/English prefix (including the nonsensical repeated word 'octopus', likely an OCR/translation artifact) followed by what reads like a real ingredient list after the literal marker 'ingredients:'. That second part is plausibly recoverable, but has its own residual noise ('in pa s', 'cocoa powder, lean' — probably 'lean cocoa powder' reordered) and guessing at it risks putting a wrong answer into the ground truth. Marked unparseable and kept as the deliberately hard case: a real parser might reasonably attempt a low-confidence partial extraction here instead of a flat refusal — that's a genuine design decision, not a bug.",,
+21,3608580065340,fr,"sucre, _noisettes_ 20%, huiles végétales (tournesol, colza), _lait_ écrémé en poudre, cacao maigre en poudre 5,5%, beurre de cacao, émulsifiant : lécithine de tournesol, extrait de vanille.
+
+Peut contenir d'autres _fruits à coque_.",YES,"sucre | - | -
+noisettes | 20% | ALLERGEN
+huiles végétales (tournesol, colza) | - | -
+lait écrémé en poudre | - | ALLERGEN
+cacao maigre en poudre | 5.5% | -
+beurre de cacao | - | -
+lécithine de tournesol | - | -
+extrait de vanille | - | -",-,fruits à coque,"French label. Underscore markup on _noisettes_/_lait_ (inline allergens) plus a separate 'Peut contenir d'autres _fruits à coque_' (may contain other tree nuts) sentence, distinct from an inline mark. Ingredient names kept in French, not translated, per the schema's 'exactly as stated on the label' rule.",,
+22,59032823,fr,"Sucre, huile de palme, _NOISETTES_ 13%, _LAIT_ écrémé en poudre 8,7%, cacao maigre 7,4%, émulsifiants : lécithines [_SOJA_] ; vanilline.",YES,"Sucre | - | -
+huile de palme | - | -
+NOISETTES | 13% | ALLERGEN
+LAIT écrémé en poudre | 8.7% | ALLERGEN
+cacao maigre | 7.4% | -
+lécithines [SOJA] | - | ALLERGEN
+vanilline | - | -",-,-,"French label, same Nutella recipe with allergens marked via BOTH capitalization AND underscores (_NOISETTES_, _LAIT_, [_SOJA_]) -- a doubly-marked case not present in the original 20 English-only records.",,
+23,4008400409627,de,"Zucker, Palmöl, _Haselnüsse_ (13%), _Magermilchpulver_ (8,7%), fettarmer Kakao (7,4 %), Emulgator Lecithine (SOJA), Vanillin.",YES,"Zucker | - | -
+Palmöl | - | -
+Haselnüsse | 13% | ALLERGEN
+Magermilchpulver | 8.7% | ALLERGEN
+fettarmer Kakao | 7.4% | -
+Lecithine (SOJA) | - | -
+Vanillin | - | -",-,-,"German label. Underscore allergen markup on _Haselnüsse_/_Magermilchpulver_. 'SOJA' is capitalized but NOT underscored -- per this ground truth's established convention (underscore = marked allergen, plain caps alone is not), NOT flagged as is_allergen, consistent with how plain '(soya)'/'(SOJA)' mentions were treated in the original English records.",,
+24,8006380226001,de,"Haselnüsse (45%), Zucker, Magerkakao (9%), Magermilchpulver, Kakaobutter. Kann Spuren von Soja enthalten.",YES,"Haselnüsse | 45% | -
+Zucker | - | -
+Magerkakao | 9% | -
+Magermilchpulver | - | -
+Kakaobutter | - | -",-,Soja,"'Kann Spuren von Soja enthalten' = 'May contain traces of soy' -- a separate may-contain sentence with no inline allergen markup in the ingredient list itself. No underscores or percentages on most items, a plainer format than the other German/French examples.",,
+25,8480000674166,es,"Azúcar, aceite vegetal (nabina, palma), cacao desgrasado 8,5%, leche desnatada en polvo, avellanas 4%, suero de leche en polvo, emulgente: lecitinas, aroma. Puede contener cacahuetes y otros frutos secos.",YES,"Azúcar | - | -
+aceite vegetal (nabina, palma) | - | -
+cacao desgrasado | 8.5% | -
+leche desnatada en polvo | - | -
+avellanas | 4% | -
+suero de leche en polvo | - | -
+lecitinas | - | -
+aroma | - | -",-,"cacahuetes, otros frutos secos","'nabina' is not a standard Spanish word for rapeseed oil (colza) -- kept as literally printed rather than silently corrected, possibly an OCR/label error. 'Puede contener...' is a separate may-contain sentence, no inline allergen markup.",,
+26,8410014474766,es,"Azúcar, aceite de girasol alto oleico, cacao desgrasado en polvo 8,5%, manteca de cacao, _leche_ desnatada en polvo 4,5%, _avellanas_ 4%, sólidos _lácteos_, emulgente (lecitina de _soja_), aroma.",YES,"Azúcar | - | -
+aceite de girasol alto oleico | - | -
+cacao desgrasado en polvo | 8.5% | -
+manteca de cacao | - | -
+leche desnatada en polvo | 4.5% | ALLERGEN
+avellanas | 4% | ALLERGEN
+sólidos lácteos | - | ALLERGEN
+lecitina de soja | - | ALLERGEN
+aroma | - | -",-,-,"Four separate inline underscore-marked allergens (_leche_, _avellanas_, _lácteos_, _soja_) in one ingredient list -- more allergen markers than any record in the original 20.",,

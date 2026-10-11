@@ -66,6 +66,9 @@ src/
   validate_ground_truth.py validate data/ground_truth/*.json against schema.py
   parse_ingredients.py      the actual LLM parser (Instructor + Groq), run once against ground truth
   score_parser.py           scores parser_output.json against ground truth -- the 6b result
+  baseline_freeform.py      same model with no schema, two prompts (naive / strict) -- the 6b baseline
+  compare_baseline.py       scores schema-locked vs both free-form baselines side by side
+  export_review_sheet.py    writes data/ground_truth/review_sheet.csv for the human review pass
 tests/
   test_recommend.py         automated invariant/regression tests for recommend.py
 data/
@@ -602,3 +605,97 @@ This doesn't prove the parser is reliable on every language OFF contains --
 language involved in the original recommender bug) still has zero coverage
 in the ground truth. That's the next gap worth closing, not a claim to make
 yet.
+
+### Correction: the scoring matcher was too lenient, so the numbers above were too good
+
+Checking the scorer itself (rather than only its output) found two flaws in
+`score_parser.py`'s original matcher:
+
+- **One predicted item could "cover" several real ingredients.** On record
+  `0062020000842` the label has no comma between `lecithin` and `vanillin`;
+  the parser merged them into one item, and the scorer credited that item to
+  both, reporting "6 predicted vs 7 ground truth, 0 missed". Matching is now
+  one-to-one.
+- **Shared words counted as a match.** `soy lecithin` matched `sunflower
+  lecithin`, `cocoa butter` matched `cocoa powder`, `skimmed milk powder`
+  matched `whey powder`. A soy/sunflower swap is exactly the error that
+  matters for allergens, and the old metric scored it as correct.
+
+The scorer now reports two numbers: **lenient** (the old matcher, now
+one-to-one; a best case) and **strict** (equal after removing formatting
+only: case, accents, underscore markup, `[]` vs `()`, Unicode hyphens, a
+leading `emulsifier:` label, stated percentages; different words never
+match). **The "0.6% hallucination / 0% miss" quoted above are the lenient
+figures. The strict figures for the schema-locked parser are 2/166 = 1.2%
+extra and 2/166 = 1.2% missed**, and all four items come from two records
+(listed below), not from invented ingredients.
+
+### The free-form baseline: a small edge for schema-locking, not a demonstrated one
+
+vision.md 6b asks for schema-locked parsing to be compared against a
+free-form LLM baseline. `src/baseline_freeform.py` runs the same model
+(`openai/gpt-oss-120b`) on the same 26 records with no schema, no Instructor
+and no validation, using two prompts: a **naive** one, and a **strict** one
+with the same never-invent rules as the schema-locked run. Two variants are
+there on purpose: with only a naive prompt, a difference could just be the
+schema-locked run's stricter prompt rather than the schema itself.
+
+```
+                              schema-locked   free-form strict   free-form naive
+Garbage records refused            3/5              3/5               3/5
+Clean records wrongly refused     0/21             0/21              0/21
+Extra items   (lenient)        1/166 = 0.6%     1/165 = 0.6%      3/168 = 1.8%
+Missed items  (lenient)        1/166 = 0.6%     2/166 = 1.2%      1/166 = 0.6%
+Extra items   (strict)         2/166 = 1.2%     3/165 = 1.8%      6/168 = 3.6%
+Missed items  (strict)         2/166 = 1.2%     4/166 = 2.4%      4/166 = 2.4%
+```
+
+**What this does and doesn't show:**
+
+- The ordering matches the thesis (schema-locked < free-form strict <
+  free-form naive on strict extras), but the gap is **1 to 4 items out of
+  166**, from one run of one model. That is not a result you can defend as
+  "schema-locking reduces hallucination"; it is "no evidence against it, and
+  a weak lean toward it".
+- All three fail the same two garbage records (Becel, "octopus"), so the
+  schema does nothing for refusal here.
+- Reading the actual mismatches, the real differences are **structural**:
+  the naive prompt turned the `contains: hazelnuts, milk, soy` allergen
+  *sentence* into ingredient entries (`milk`, `soy`), which the schema
+  prevents by giving allergen statements their own field; and on a record
+  where the label separates items with `;`, free-form returned two
+  ingredients as one line, which the schema's one-object-per-ingredient list
+  prevents. Those are real advantages, but they're about structure, not
+  about inventing ingredients.
+- Two mismatches are the ground truth's problem, not the parser's: all three
+  systems produce `Emulsifier` as its own item (my merge of `Emulsifier.
+  Rapeseed Lecithin` is the questionable call), and all three merge `soy
+  and/or sunflower lecithin vanillin` because the label has no comma there.
+- The metric still doesn't count faithfulness. On the garbled Becel record
+  the naive prompt silently repaired and translated the text where the
+  strict prompt transcribed it literally.
+
+**Limits:** one model, 26 records, one run (no repeats to measure
+run-to-run variance), and splitting free-form text into items line by line
+is imperfect (`compare_baseline.py` prints every strict mismatch so it can be
+read by eye). The gap the thesis predicts is most likely to open up with a
+weaker model or a harder test set; neither has been tried.
+
+### Health-relevant fields (previously never scored)
+
+Until this check, only ingredient *names* and `is_parseable` were scored.
+The percentages and allergen fields, which carry the health-relevant
+information, were never compared against the ground truth. Now they are, on
+the 164 ingredients where parser and ground truth agree the ingredient exists:
+
+- stated percentage wrong or missing: **0/164**
+- inline allergen flag (`_milk_`-style) wrong: **0/164**
+- `contains` / `may contain` lists differing from ground truth: **1 of 42**
+
+The one miss is a real, safety-relevant one: on `6133414001173` the label says
+*"This product contains allergenic ingredients such as hazelnut paste and
+milk."* and the parser returned `allergens_declared: []`, missing an
+explicit allergen statement. (The ground truth notes already flagged that
+"such as" phrasing as the ambiguous case.) The prompt only says to populate
+`allergens_declared` from a "contains: X, Y" statement, so this phrasing
+fell outside what it was told to catch.
