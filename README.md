@@ -2,13 +2,41 @@
 
 Independent Project (4 credits), CoSyLab. Full project vision: [vision.md](vision.md).
 
-This repo currently covers: **Step 1** (pull one Open Food Facts category
-into a pandas DataFrame and look hard at how messy the real records are);
-the start of **Phase 1** (define the schema-locked parse target and
-hand-build a small ground truth set to benchmark a parser against later);
-and a first cut of **Phase 2**, the deterministic recommendation logic
-(filter/rank by health goal), built and tested against real fetched data
-with no LLM involved. No LLM parser is wired up yet.
+Scan a packaged food, name an ingredient to avoid, state a health goal, and
+get real alternatives from Open Food Facts. Health verdicts are **computed
+deterministically** from structured nutrient fields — no language model
+decides what is healthy.
+
+## Start here
+
+```bash
+venv\Scripts\activate
+pip install -r requirements.txt
+python -m uvicorn api:app --app-dir src --port 8000
+```
+
+Open http://127.0.0.1:8000. No API key required.
+
+| | |
+|---|---|
+| **Current status, architecture, setup** | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) |
+| **Results, methodology, limitations** | [docs/RESEARCH_REPORT.md](docs/RESEARCH_REPORT.md) |
+| **Live demo walkthrough** | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
+| **Why things were built this way** | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| **What is still broken or unproven** | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
+| **Weekly record for meetings** | [docs/WEEKLY_PROGRESS.md](docs/WEEKLY_PROGRESS.md) |
+
+**Headline numbers** (all reproducible, see the research report): 97,511
+products across 5 categories · 0.8% flagged by the plausibility filter · 69
+automated tests · 6a evaluated over 1,200 products, with its partial
+circularity disclosed · parser at 1.2% ingredient error on ground truth that
+is **not yet independently verified**.
+
+---
+
+The sections below are the original working notes, kept in chronological
+order as a record of how the project developed — including results that were
+later corrected.
 
 ## Setup
 
