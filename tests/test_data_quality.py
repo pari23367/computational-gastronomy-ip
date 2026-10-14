@@ -1,0 +1,150 @@
+"""Regression tests for the nutrient plausibility filter.
+
+The failure being locked in: coconut oil (8436542190787) was recommended as
+a healthier replacement for coconut oil, because it records 0 g saturated
+fat alongside 900 kcal/100g.
+
+The important negative case is `test_genuine_zero_is_kept`: 95.3% of
+vegetable oils genuinely record zero sugar, so a filter that rejects zeros
+on sight would delete most of the category. A zero is only untrustworthy
+when the record contradicts itself.
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from data_quality import Verdict, assess, audit, rankable_mask  # noqa: E402
+from recommend import CATEGORY_DIR, load_category, recommend  # noqa: E402
+
+COCONUT_OIL_BAD = "8436542190787"   # 0 g sat fat, 900 kcal -- the bug
+AVOCADO_SPRAY_BAD = "0041220414789"  # every field zero
+COCONUT_OIL_ORIGINAL = "0001200000005"  # 89 g sat fat, the scanned product
+
+
+def row(**kw):
+    base = {"sugars_100g": None, "salt_100g": None, "sodium_100g": None,
+            "saturated-fat_100g": None, "proteins_100g": None, "energy-kcal_100g": None}
+    return pd.Series({**base, **kw})
+
+
+# ---- the physics rules, tested without any dataset ----
+
+def test_energy_without_macros_is_suspicious():
+    """The coconut oil case: real energy, but every macro is zero."""
+    q = assess(row(**{"energy-kcal_100g": 900, "saturated-fat_100g": 0,
+                      "sugars_100g": 0, "proteins_100g": 0}))
+    assert "energy_without_macros" in q.flags
+    assert q.verdict("saturated-fat_100g") is Verdict.SUSPICIOUS_ZERO
+    assert not q.is_rankable("saturated-fat_100g")
+
+
+def test_genuine_zero_is_kept():
+    """Olive oil: zero sugar is real, and the energy is explained by fat."""
+    q = assess(row(**{"energy-kcal_100g": 820, "saturated-fat_100g": 14,
+                      "sugars_100g": 0, "proteins_100g": 0}))
+    assert q.flags == []
+    assert q.verdict("sugars_100g") is Verdict.OK
+    assert q.is_rankable("sugars_100g")
+
+
+def test_low_energy_product_with_zero_macros_is_not_flagged():
+    """Below the energy floor there is no contradiction to detect."""
+    q = assess(row(**{"energy-kcal_100g": 4, "saturated-fat_100g": 0,
+                      "sugars_100g": 0, "proteins_100g": 0}))
+    assert "energy_without_macros" not in q.flags
+
+
+def test_missing_is_distinct_from_zero():
+    q = assess(row(**{"energy-kcal_100g": 500, "saturated-fat_100g": None}))
+    assert q.verdict("saturated-fat_100g") is Verdict.MISSING
+    assert not q.is_rankable("saturated-fat_100g")
+
+
+def test_macros_exceeding_stated_energy_is_flagged():
+    """50 g fat is 450 kcal on its own, so 100 kcal stated is contradictory."""
+    q = assess(row(**{"energy-kcal_100g": 100, "saturated-fat_100g": 50,
+                      "sugars_100g": 0, "proteins_100g": 0}))
+    assert "macros_exceed_stated_energy" in q.flags
+    assert not q.is_rankable("saturated-fat_100g")
+
+
+def test_all_values_zero_is_flagged():
+    q = assess(row(**{"energy-kcal_100g": 0, "saturated-fat_100g": 0, "sugars_100g": 0,
+                      "proteins_100g": 0, "salt_100g": 0, "sodium_100g": 0}))
+    assert "all_reported_values_zero" in q.flags
+    assert not q.is_rankable("saturated-fat_100g")
+
+
+def test_impossible_magnitude_is_implausible():
+    q = assess(row(**{"salt_100g": 117.5}))
+    assert q.verdict("salt_100g") is Verdict.IMPLAUSIBLE
+
+
+def test_negative_value_is_implausible():
+    assert assess(row(**{"sugars_100g": -5})).verdict("sugars_100g") is Verdict.IMPLAUSIBLE
+
+
+def test_salt_sodium_disagreement_is_flagged():
+    """salt should be about sodium x 2.5; 0.1 vs 40 cannot both be right."""
+    q = assess(row(**{"salt_100g": 0.1, "sodium_100g": 40}))
+    assert "salt_sodium_disagree" in q.flags
+    assert not q.is_rankable("sodium_100g")
+
+
+def test_consistent_salt_sodium_passes():
+    q = assess(row(**{"salt_100g": 1.0, "sodium_100g": 0.4}))
+    assert "salt_sodium_disagree" not in q.flags
+
+
+def test_empty_frame_is_handled():
+    empty = pd.DataFrame(columns=["sugars_100g"])
+    assert rankable_mask(empty, "sugars_100g").empty
+    assert audit(empty)["records"] == 0
+
+
+# ---- the real failure, against the real dataset ----
+
+@pytest.fixture(scope="module")
+def oils():
+    if not (CATEGORY_DIR / "vegetable_oils.parquet").exists():
+        pytest.skip("vegetable_oils.parquet missing -- run src/build_category.py")
+    return load_category("Vegetable oils")
+
+
+def test_known_bad_oil_records_are_caught(oils):
+    for code, expected_flag in [(COCONUT_OIL_BAD, "energy_without_macros"),
+                                (AVOCADO_SPRAY_BAD, "all_reported_values_zero")]:
+        match = oils[oils.code == code]
+        assert not match.empty, f"{code} missing from dataset"
+        q = assess(match.iloc[0])
+        assert expected_flag in q.flags
+        assert not q.is_rankable("saturated-fat_100g")
+
+
+def test_coconut_oil_is_not_recommended_as_its_own_replacement(oils):
+    """The original bug, end to end."""
+    results = recommend(oils, COCONUT_OIL_ORIGINAL, "palm oil", "cardiovascular", top_n=10)
+    codes = {r.candidate_code for r in results}
+    assert COCONUT_OIL_BAD not in codes, "the 0 g / 900 kcal coconut oil is ranking again"
+    assert AVOCADO_SPRAY_BAD not in codes
+
+
+def test_original_product_is_never_its_own_alternative(oils):
+    results = recommend(oils, COCONUT_OIL_ORIGINAL, "palm oil", "cardiovascular", top_n=10)
+    assert all(r.candidate_code != COCONUT_OIL_ORIGINAL for r in results)
+
+
+def test_filter_does_not_empty_the_category(oils):
+    """Guard against over-filtering: a real scan must still get candidates."""
+    results = recommend(oils, COCONUT_OIL_ORIGINAL, "palm oil", "cardiovascular", top_n=5)
+    assert len(results) > 0
+
+
+def test_no_candidates_returns_empty_not_an_error(oils):
+    """An impossible exclusion should yield nothing, not fabricate a result."""
+    results = recommend(oils, COCONUT_OIL_ORIGINAL,
+                        "zzz-not-a-real-ingredient-zzz-oil-water", "cardiovascular")
+    assert isinstance(results, list)

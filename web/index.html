@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthier Alternatives — Computational Gastronomy IP</title>
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <h1>Healthier Alternatives</h1>
+    <p class="sub">Scan a packaged food, name an ingredient to avoid, and get real
+      alternatives from Open Food Facts — ranked by one clinically-sourced nutrient,
+      with every number traceable to its source.</p>
+    <p class="disclaimer" role="note">Research prototype using crowdsourced data with
+      known errors. Not medical advice.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Step 1 -->
+  <section class="card" id="step-lookup">
+    <h2><span class="step">1</span> Find a product</h2>
+    <form id="lookup-form" class="row" autocomplete="off">
+      <label class="grow">
+        <span class="label">Barcode</span>
+        <input id="barcode" name="barcode" inputmode="numeric" placeholder="e.g. 3017620425035"
+               aria-describedby="barcode-help" required>
+      </label>
+      <button type="submit" id="lookup-btn">Look up</button>
+    </form>
+    <p id="barcode-help" class="hint">
+      Looked up live from Open Food Facts. Try
+      <button type="button" class="linkish" data-sample="3017620425035">3017620425035</button> (Nutella),
+      <button type="button" class="linkish" data-sample="0001200000005">0001200000005</button> (coconut oil),
+      or <button type="button" class="linkish" data-sample="8000500367582">8000500367582</button> (Arabic label).
+    </p>
+    <div id="lookup-status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="card hidden" id="step-product">
+    <h2><span class="step">2</span> Product</h2>
+    <div id="product"></div>
+  </section>
+
+  <!-- Step 3 -->
+  <section class="card hidden" id="step-options">
+    <h2><span class="step">3</span> What matters to you</h2>
+    <div class="grid2">
+      <div>
+        <span class="label">Ingredient to avoid</span>
+        <div id="ingredient-chips" class="chips"></div>
+        <input id="avoid" placeholder="or type one, e.g. palm oil" autocomplete="off">
+        <div id="ingredient-verdict" class="verdict" aria-live="polite"></div>
+      </div>
+      <div>
+        <span class="label">Health goal</span>
+        <div id="goals" class="goals" role="radiogroup" aria-label="Health goal"></div>
+        <span class="label" style="margin-top:14px">Compare against</span>
+        <select id="category" aria-label="Category to search"></select>
+        <p class="hint" id="category-hint"></p>
+      </div>
+    </div>
+    <button id="recommend-btn" class="primary">Find alternatives</button>
+    <div id="recommend-status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- Step 4 -->
+  <section class="card hidden" id="step-results">
+    <h2><span class="step">4</span> Alternatives</h2>
+    <div id="results-meta" class="meta"></div>
+    <div id="results"></div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Product data from <a href="https://world.openfoodfacts.org" target="_blank"
+     rel="noopener">Open Food Facts</a> (ODbL). Ranking is deterministic — no language
+     model is used to decide what is healthier.</p>
+</footer>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>

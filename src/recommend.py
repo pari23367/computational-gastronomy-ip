@@ -16,12 +16,15 @@ goal. A hand-weighted formula across several nutrients would be exactly the
 kind of arbitrary, unvalidatable formula Section 6a explicitly rejects
 Nutri-Score for being.
 """
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
+
+from data_quality import assess, rankable_mask
 
 # Some product names in this dataset use non-Latin1 scripts (Cyrillic, Greek).
 # Windows' console defaults to cp1252, which can't encode those at all and
@@ -31,6 +34,25 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "chocolate_spreads.parquet"
+CATEGORY_DIR = Path(__file__).resolve().parent.parent / "data" / "categories"
+
+
+def load_category(name: str) -> pd.DataFrame:
+    """Load one category built by build_category.py (e.g. "Vegetable oils").
+
+    Known gap: these files are built from the bulk dump by exact category
+    name, and OFF stores some products under untranslated category slugs its
+    own taxonomy doesn't recognise -- the canonical French Nutella sits under
+    "en:pates-a-tartiner-au-chocolat". Measured at ~5% of a category (3,763
+    built vs 3,972 the search API reports for chocolate spreads). Those
+    products are missing as candidates here."""
+    path = CATEGORY_DIR / (re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + ".parquet")
+    if not path.exists():
+        available = sorted(p.stem for p in CATEGORY_DIR.glob("*.parquet")) if CATEGORY_DIR.exists() else []
+        raise FileNotFoundError(
+            f"No built category at {path}.\n"
+            f"Available: {available or '(none -- run src/build_category.py)'}")
+    return pd.read_parquet(path)
 
 # One config per supported health goal: which per-100g field drives ranking,
 # a human label for that field, and the absolute high/medium/low bounds for
@@ -102,6 +124,12 @@ GOAL_CONFIG = {
 # added sugar), so this can't just be filtered out -- it has to be surfaced.
 SUSPECT_ZERO_FIELDS = {"sugars_100g", "sodium_100g", "salt_100g", "saturated-fat_100g"}
 
+# Accepted band for a candidate's energy density relative to the scanned
+# product, used by the comparability guard in recommend(). Unvalidated: the
+# bounds were chosen to keep genuine same-kind alternatives while excluding
+# obviously different foods, not derived from any source.
+ENERGY_COMPARABILITY = (0.5, 2.0)
+
 
 def traffic_light(goal: str, value: Optional[float]) -> str:
     """Absolute high/medium/low label. See the provenance note on GOAL_CONFIG
@@ -170,6 +198,45 @@ def excludes_ingredient(ingredients_text: Optional[str], avoid: str) -> bool:
     if pd.isna(ingredients_text) or not ingredients_text:
         return False
     return avoid.lower() not in ingredients_text.lower()
+
+
+# Ingredient families for tag-based exclusion. Measured on the 4.5M-product
+# dump: of products whose text mentions palm, only 61.7% carry the exact tag
+# `en:palm-oil`, while 98.9% carry some palm tag -- en:palm-oil-and-fat
+# (99,919), en:palm-kernel-oil (22,361), en:palm-fat (15,850) and more. So
+# matching one exact tag silently clears ~38% of products that do contain it.
+# `exclude` is matched as a substring of the tag; `allow` protects unrelated
+# ingredients that merely share the word (en:retinyl-palmitate is vitamin A,
+# and appears 19,418 times).
+INGREDIENT_FAMILIES = {
+    "palm oil": {"exclude": ["palm"], "allow": ["palmitate", "palmitic"]},
+    "soy": {"exclude": ["soy", "soja"], "allow": []},
+    "milk": {"exclude": ["milk", "lait", "lactose", "whey"], "allow": ["milk-thistle"]},
+    "hazelnut": {"exclude": ["hazelnut", "noisette"], "allow": []},
+    "sugar": {"exclude": ["sugar", "sucre"], "allow": ["sugar-free"]},
+}
+
+
+def excludes_ingredient_by_tags(tags, avoid: str) -> Optional[bool]:
+    """Exclusion using OFF's `ingredients_tags`, which are language-independent
+    -- this is what catches palm oil written as زيت النخيل, which the text
+    matcher above cannot.
+
+    Returns True (confirmed absent), False (found), or None when the product
+    has no tags at all and the caller must fall back to text. Tag coverage is
+    only ~66% in the built chocolate-spreads file, so None is common."""
+    if tags is None or len(tags) == 0:
+        return None
+    fam = INGREDIENT_FAMILIES.get(avoid.lower())
+    needles = fam["exclude"] if fam else [avoid.lower().replace(" ", "-")]
+    allow = fam["allow"] if fam else []
+    for tag in tags:
+        t = str(tag).lower()
+        if any(a in t for a in allow):
+            continue
+        if any(n in t for n in needles):
+            return False
+    return True
 
 
 def looks_non_latin_script(text: Optional[str]) -> bool:
@@ -241,8 +308,49 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
 
     pool = df[df["code"] != original_code].copy()
     pool = pool[same_category_mask(pool, original["categories_tags_en"])]
-    pool = pool[pool["ingredients_text"].apply(lambda t: excludes_ingredient(t, avoid_ingredient))]
+
+    # Prefer OFF's language-independent tags; fall back to the text matcher
+    # only when a product has no tags. `verified_by` records which was used,
+    # so the output can say how the exclusion was actually established rather
+    # than implying they're equally reliable.
+    has_tags = "ingredients_tags" in pool.columns
+    def decide(row):
+        if has_tags:
+            by_tags = excludes_ingredient_by_tags(row.get("ingredients_tags"), avoid_ingredient)
+            if by_tags is not None:
+                return by_tags, "tags"
+        return excludes_ingredient(row.get("ingredients_text"), avoid_ingredient), "text"
+
+    decided = pool.apply(decide, axis=1) if len(pool) else pd.Series(dtype=object)
+    if len(pool):
+        pool["verified_by"] = [d[1] for d in decided]
+        pool = pool[[d[0] for d in decided]]
     pool = pool[pool[driver].notna()]
+
+    # Comparability guard. This is a HEURISTIC, deliberately separate from the
+    # physics-based checks in data_quality.py, and it is not validated.
+    # Reason it exists: OFF files "Sardines with lemon in olive oil" and even
+    # "RASPBERRIES" under Vegetable oils, because they contain or relate to
+    # oil. Their nutrient data is perfectly valid -- raspberries really do
+    # have 0 g saturated fat -- so no plausibility rule can reject them. But
+    # 31 kcal/100g is not a substitute for a 900 kcal/100g cooking oil.
+    # Energy density is used as a rough proxy for "same kind of food".
+    # Products missing energy are kept rather than dropped, since absence of
+    # evidence is not evidence of mismatch.
+    orig_energy = original.get("energy-kcal_100g")
+    if len(pool) and pd.notna(orig_energy) and orig_energy > 0:
+        cand_energy = pool["energy-kcal_100g"]
+        ratio = cand_energy / orig_energy
+        pool = pool[cand_energy.isna() | ratio.between(ENERGY_COMPARABILITY[0],
+                                                       ENERGY_COMPARABILITY[1])]
+
+    # A product may only be ranked on a nutrient we can actually trust.
+    # Without this, a placeholder 0 sorts to the top and wins -- the coconut
+    # oil failure (see data_quality.py). Products are dropped as candidates
+    # for THIS goal only; they stay in the dataset and remain rankable on
+    # nutrients that are fine.
+    if len(pool):
+        pool = pool[rankable_mask(pool, driver)]
     pool = pool.sort_values(driver)
 
     orig_val = original[driver]

@@ -1,0 +1,179 @@
+"""Nutrient plausibility checks.
+
+Why this exists: the recommender ranks ascending, so a nutrient recorded as
+0 always wins. A real failure this caused -- coconut oil (code
+8436542190787) was recommended as a healthier replacement for coconut oil,
+because it is recorded as 0 g saturated fat while also recording 900
+kcal/100g. Energy that high has to come from fat, so the zero is a
+placeholder someone never filled in, not a measurement.
+
+The central design point: **a zero on its own is not evidence of a problem.**
+95.3% of vegetable oils genuinely record zero sugar, and marking those
+invalid would delete most of the category. What makes a zero untrustworthy
+is a contradiction with the product's *own* other fields. Every rule here is
+therefore a cross-field check, not a threshold on a single value.
+
+Nothing here edits source data. It returns verdicts the caller can act on,
+so the original Open Food Facts values stay traceable.
+"""
+from __future__ import annotations
+
+from enum import Enum
+from typing import Optional
+
+import pandas as pd
+
+# Atwater factors: the kcal each gram of a macronutrient contributes.
+ENERGY_PER_GRAM = {"saturated-fat_100g": 9.0, "sugars_100g": 4.0, "proteins_100g": 4.0}
+
+# Per-100g ceilings. Above these a value is physically impossible rather than
+# merely unusual: you cannot have >100 g of anything in 100 g, and ~900
+# kcal/100g is pure fat, the most energy-dense food there is.
+PLAUSIBLE_MAX = {
+    "sugars_100g": 100.0, "salt_100g": 100.0, "sodium_100g": 100.0,
+    "saturated-fat_100g": 100.0, "proteins_100g": 100.0, "energy-kcal_100g": 900.0,
+}
+
+# Below this, stated energy is too small to prove any macronutrient must be
+# present -- so all-zero macros are not yet a contradiction.
+ENERGY_IMPLIES_MACROS_KCAL = 50.0
+
+# Macro-derived energy may legitimately exceed stated energy a little
+# (rounding, differing factors). Only a clear overshoot is a contradiction.
+ENERGY_OVERSHOOT_TOLERANCE = 1.3
+ENERGY_OVERSHOOT_FLOOR_KCAL = 20.0
+
+MACRO_FIELDS = tuple(ENERGY_PER_GRAM)
+
+
+class Verdict(str, Enum):
+    """Per-field trust level. SUSPICIOUS_ZERO is deliberately distinct from
+    both OK and MISSING: the value is present and is zero, but the record
+    contradicts itself, so it must not be treated as a measured zero."""
+
+    OK = "ok"
+    MISSING = "missing"
+    SUSPICIOUS_ZERO = "suspicious_zero"
+    IMPLAUSIBLE = "implausible"
+
+
+class RecordQuality:
+    def __init__(self, fields: dict[str, Verdict], flags: list[str]):
+        self.fields = fields
+        self.flags = flags
+
+    def verdict(self, field: str) -> Verdict:
+        return self.fields.get(field, Verdict.MISSING)
+
+    def is_rankable(self, field: str) -> bool:
+        """True only if this field can be trusted to rank the product. A
+        suspicious or impossible value must never let a product win."""
+        return self.verdict(field) is Verdict.OK
+
+    def __repr__(self) -> str:
+        bad = {f: v.value for f, v in self.fields.items() if v is not Verdict.OK}
+        return f"RecordQuality(flags={self.flags}, not_ok={bad})"
+
+
+def _num(row, field: str) -> Optional[float]:
+    if field not in row:
+        return None
+    v = row[field]
+    if v is None or (isinstance(v, float) and pd.isna(v)) or pd.isna(v):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def assess(row) -> RecordQuality:
+    """Judge one product's nutrient fields. `row` is a pandas Series or dict."""
+    values = {f: _num(row, f) for f in (*PLAUSIBLE_MAX,)}
+    fields: dict[str, Verdict] = {}
+    flags: list[str] = []
+
+    for field, value in values.items():
+        if value is None:
+            fields[field] = Verdict.MISSING
+        elif value < 0 or value > PLAUSIBLE_MAX[field]:
+            fields[field] = Verdict.IMPLAUSIBLE
+        else:
+            fields[field] = Verdict.OK
+
+    energy = values.get("energy-kcal_100g")
+    present_macros = {f: v for f, v in values.items() if f in MACRO_FIELDS and v is not None}
+
+    # Rule 1 -- energy has to come from somewhere. If the product claims real
+    # energy while every macronutrient it reports is exactly zero, those
+    # zeros are placeholders. This is what the coconut oil tripped: 900 kcal
+    # with 0 g saturated fat, 0 g sugar, 0 g protein.
+    if (energy is not None and energy > ENERGY_IMPLIES_MACROS_KCAL
+            and present_macros and all(v == 0 for v in present_macros.values())):
+        flags.append("energy_without_macros")
+        for f in present_macros:
+            fields[f] = Verdict.SUSPICIOUS_ZERO
+
+    # Rule 2 -- the reverse contradiction: the macros alone already account
+    # for more energy than the product claims to have. Saturated fat is only
+    # part of total fat and sugars only part of carbohydrate, so the macro
+    # total is a *lower bound* on energy; exceeding stated energy is a real
+    # inconsistency, not a rounding artifact.
+    if energy is not None and present_macros:
+        implied = sum(ENERGY_PER_GRAM[f] * v for f, v in present_macros.items())
+        if implied > energy * ENERGY_OVERSHOOT_TOLERANCE + ENERGY_OVERSHOOT_FLOOR_KCAL:
+            flags.append("macros_exceed_stated_energy")
+            for f in present_macros:
+                if fields[f] is Verdict.OK:
+                    fields[f] = Verdict.SUSPICIOUS_ZERO if values[f] == 0 else Verdict.IMPLAUSIBLE
+
+    # Rule 3 -- nothing was ever entered. Every reported value is zero,
+    # energy included. Genuinely zero-energy products exist (water, black
+    # coffee), so this is flagged for review rather than called impossible,
+    # but it must not win a ranking either.
+    reported = {f: v for f, v in values.items() if v is not None}
+    if reported and all(v == 0 for v in reported.values()):
+        flags.append("all_reported_values_zero")
+        for f in reported:
+            fields[f] = Verdict.SUSPICIOUS_ZERO
+
+    # Rule 4 -- salt and sodium are the same measurement (salt = sodium x 2.5).
+    # Disagreement means at least one is wrong, so neither can be trusted.
+    salt, sodium = values.get("salt_100g"), values.get("sodium_100g")
+    if salt is not None and sodium is not None:
+        expected = sodium * 2.5
+        if abs(expected - salt) > max(1.0, 0.5 * max(salt, expected)):
+            flags.append("salt_sodium_disagree")
+            for f in ("salt_100g", "sodium_100g"):
+                if fields[f] is Verdict.OK:
+                    fields[f] = Verdict.IMPLAUSIBLE
+
+    return RecordQuality(fields, flags)
+
+
+def rankable_mask(df: pd.DataFrame, field: str) -> pd.Series:
+    """Boolean mask of rows whose `field` can be trusted for ranking."""
+    if df.empty:
+        return pd.Series([], dtype=bool, index=df.index)
+    return df.apply(lambda r: assess(r).is_rankable(field), axis=1)
+
+
+def audit(df: pd.DataFrame) -> dict:
+    """Summary counts for a dataset, for the data-quality report."""
+    if df.empty:
+        return {"records": 0, "flagged": 0, "flag_counts": {}, "field_counts": {}}
+    results = [assess(r) for _, r in df.iterrows()]
+    flag_counts: dict[str, int] = {}
+    field_counts: dict[str, dict[str, int]] = {}
+    for q in results:
+        for f in q.flags:
+            flag_counts[f] = flag_counts.get(f, 0) + 1
+        for field, verdict in q.fields.items():
+            field_counts.setdefault(field, {}).setdefault(verdict.value, 0)
+            field_counts[field][verdict.value] += 1
+    return {
+        "records": len(results),
+        "flagged": sum(1 for q in results if q.flags),
+        "flag_counts": flag_counts,
+        "field_counts": field_counts,
+    }

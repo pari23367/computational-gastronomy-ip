@@ -1,8 +1,17 @@
+# Core data + API
 requests
 pandas
 pyarrow
 pydantic
+
+# Web application
+fastapi
+uvicorn[standard]
+python-dotenv
+
+# Research parser (optional -- the web app runs without these)
 instructor
 groq
-python-dotenv
+
+# Tests
 pytest
