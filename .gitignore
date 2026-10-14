@@ -32,6 +32,9 @@ ENV/
 # then re-include the one subfolder that holds real (non-reproducible) work.
 data/*
 !data/ground_truth/
+# Evaluation outputs are cited in docs/RESEARCH_REPORT.md, so the reported
+# numbers stay checkable against the run that produced them.
+!data/evaluation/
 
 # Environment / secrets
 .env

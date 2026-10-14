@@ -178,9 +178,16 @@ def product(code: str) -> dict[str, Any]:
 
 
 @app.get("/api/ingredient-check")
-def ingredient_check(code: str, avoid: str) -> dict[str, Any]:
+def ingredient_check(code: str, avoid: str, allow_parser: bool = True) -> dict[str, Any]:
     """Does this product contain `avoid`? Reports *how* it was established,
-    and says 'unknown' rather than guessing when evidence is missing."""
+    and says 'unknown' rather than guessing when evidence is missing.
+
+    Evidence is tried in order of reliability (see docs/DECISIONS.md #7):
+      1. OFF's normalized tags -- language-independent, already computed
+      2. raw ingredient text    -- English substring match, can miss languages
+      3. the LLM parser         -- only when text exists but tags do not
+    The parser is never called when tags already answer the question, which
+    is the overwhelming majority of products that have any text at all."""
     data = product(code)
     tags = data["ingredients_tags"]
     by_tags = excludes_ingredient_by_tags(tags, avoid) if tags else None
@@ -188,15 +195,71 @@ def ingredient_check(code: str, avoid: str) -> dict[str, Any]:
         return {"status": "absent" if by_tags else "present", "evidence": "tags",
                 "detail": "Matched against Open Food Facts' language-independent "
                           "ingredient tags."}
+
     text = data["ingredients_text"]
     if not text:
         return {"status": "unknown", "evidence": "none",
                 "detail": "This product has no ingredient tags and no ingredient "
                           "text, so presence cannot be established either way."}
+
+    # Tags are missing but text exists -- the one case where parsing adds
+    # something the database does not already provide.
+    if allow_parser:
+        parsed = _try_parse(text, code)
+        if parsed is not None:
+            names = [i["name"].lower() for i in parsed["ingredients"]]
+            hit = any(avoid.lower() in n or n in avoid.lower() for n in names)
+            return {"status": "present" if hit else "absent", "evidence": "parser",
+                    "detail": f"No ingredient tags available, so the label text was "
+                              f"parsed into {len(names)} structured ingredients and "
+                              f"matched against those.",
+                    "parsed_ingredients": names}
+
     absent = excludes_ingredient(text, avoid)
     return {"status": "absent" if absent else "present", "evidence": "text",
             "detail": "Matched against raw ingredient text only. This is an "
                       "English substring match and can miss other languages."}
+
+
+@lru_cache(maxsize=256)
+def _try_parse(text: str, code: str) -> Optional[dict]:
+    """Run the LLM parser on label text, returning None on any failure.
+
+    Deliberately defensive: the parser is optional infrastructure. A missing
+    GROQ_API_KEY, an unreachable provider, a rate limit, or output that fails
+    schema validation must all degrade to the text matcher rather than break
+    the request. Results are cached per barcode so a product is parsed once."""
+    try:
+        from parse_ingredients import build_client, parse_one
+    except Exception:
+        return None
+    import os
+    if not os.environ.get("GROQ_API_KEY"):
+        return None
+    try:
+        result = parse_one(build_client(), code, text)
+    except Exception:
+        return None
+    if not result.is_parseable or not result.ingredients:
+        return None
+    return result.model_dump()
+
+
+@app.get("/api/parser-status")
+def parser_status() -> dict[str, Any]:
+    """Whether the optional parser fallback is available. The app is fully
+    usable when it is not."""
+    import os
+    configured = bool(os.environ.get("GROQ_API_KEY"))
+    try:
+        import instructor, groq  # noqa: F401
+        installed = True
+    except Exception:
+        installed = False
+    return {"available": configured and installed, "credentials": configured,
+            "libraries": installed,
+            "role": "Fallback only -- used when a product has ingredient text but "
+                    "no normalized tags. Never used for ranking."}
 
 
 @app.post("/api/recommend")
@@ -244,6 +307,7 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             "driver_band": traffic_light(req.goal, r.candidate_value),
             "improvement_pct": _clean(r.improvement_pct),
             "reasons": r.reasons,
+            "taste_similarity": r.taste_similarity,
             "needs_verification": r.needs_verification,
             "exclusion_unverified": r.exclusion_unverified,
             "verified_by": _clean(row.get("verified_by")) or "text",

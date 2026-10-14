@@ -152,10 +152,58 @@ def assess(row) -> RecordQuality:
 
 
 def rankable_mask(df: pd.DataFrame, field: str) -> pd.Series:
-    """Boolean mask of rows whose `field` can be trusted for ranking."""
+    """Boolean mask of rows whose `field` can be trusted for ranking.
+
+    Vectorised, because the row-wise version made every recommendation
+    request apply `assess` across tens of thousands of rows. It must agree
+    exactly with `assess` -- `tests/test_data_quality.py::
+    test_vectorised_mask_matches_rowwise` checks that on real data."""
     if df.empty:
         return pd.Series([], dtype=bool, index=df.index)
-    return df.apply(lambda r: assess(r).is_rankable(field), axis=1)
+
+    num = {f: pd.to_numeric(df[f], errors="coerce") if f in df.columns
+              else pd.Series(float("nan"), index=df.index)
+           for f in PLAUSIBLE_MAX}
+
+    if field not in num:
+        return pd.Series(False, index=df.index)
+
+    value = num[field]
+    ok = value.notna() & (value >= 0) & (value <= PLAUSIBLE_MAX[field])
+
+    macros = {f: num[f] for f in MACRO_FIELDS}
+    energy = num["energy-kcal_100g"]
+    present = pd.DataFrame({f: v.notna() for f, v in macros.items()})
+    any_macro = present.any(axis=1)
+    # "all present macros are zero" -- vacuous truth when none are present,
+    # so require at least one, matching assess().
+    all_zero = pd.DataFrame(
+        {f: v.isna() | (v == 0) for f, v in macros.items()}).all(axis=1) & any_macro
+
+    if field in MACRO_FIELDS:
+        rule1 = energy.notna() & (energy > ENERGY_IMPLIES_MACROS_KCAL) & all_zero
+        ok &= ~rule1
+
+    implied = sum(macros[f].fillna(0) * ENERGY_PER_GRAM[f] for f in MACRO_FIELDS)
+    rule2 = (energy.notna() & any_macro &
+             (implied > energy * ENERGY_OVERSHOOT_TOLERANCE + ENERGY_OVERSHOOT_FLOOR_KCAL))
+    if field in MACRO_FIELDS:
+        ok &= ~rule2
+
+    reported = pd.DataFrame({f: v.notna() for f, v in num.items()}).any(axis=1)
+    all_reported_zero = pd.DataFrame(
+        {f: v.isna() | (v == 0) for f, v in num.items()}).all(axis=1) & reported
+    ok &= ~all_reported_zero
+
+    if field in ("salt_100g", "sodium_100g"):
+        salt, sodium = num["salt_100g"], num["sodium_100g"]
+        expected = sodium * 2.5
+        both = salt.notna() & sodium.notna()
+        tol = pd.concat([salt.abs(), expected.abs()], axis=1).max(axis=1) * 0.5
+        tol = tol.clip(lower=1.0)
+        ok &= ~(both & ((expected - salt).abs() > tol))
+
+    return ok.fillna(False)
 
 
 def audit(df: pd.DataFrame) -> dict:

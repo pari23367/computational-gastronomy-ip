@@ -25,6 +25,7 @@ from typing import Optional
 import pandas as pd
 
 from data_quality import assess, rankable_mask
+from taste_similarity import break_ties, similarity
 
 # Some product names in this dataset use non-Latin1 scripts (Cyrillic, Greek).
 # Windows' console defaults to cp1252, which can't encode those at all and
@@ -158,6 +159,10 @@ class Recommendation:
     avoid_ingredient: str
     exclusion_unverified: bool = False
     reasons: list[str] = field(default_factory=list)
+    # Phase 3: ingredient-overlap proxy for flavour similarity, 0.0-1.0.
+    # None means neither product had usable ingredient tags -- unknown, not
+    # dissimilar. Used only to order health-equivalent candidates.
+    taste_similarity: Optional[float] = None
 
     @property
     def needs_verification(self) -> bool:
@@ -295,7 +300,7 @@ def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str
 
 
 def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal: str,
-              top_n: int = 3) -> list[Recommendation]:
+              top_n: int = 3, use_taste_tiebreak: bool = True) -> list[Recommendation]:
     if goal not in GOAL_CONFIG:
         raise ValueError(f"Unknown goal '{goal}'. Supported: {list(GOAL_CONFIG)}")
     cfg = GOAL_CONFIG[goal]
@@ -353,6 +358,23 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
         pool = pool[rankable_mask(pool, driver)]
     pool = pool.sort_values(driver)
 
+    # Phase 3 tie-break. Health ordering is already fixed above; this only
+    # reorders candidates that are health-EQUIVALENT (driver values within
+    # HEALTH_EQUIVALENCE_EPSILON), preferring those whose ingredients most
+    # resemble the original. It can never promote a less healthy product.
+    # This matters: 16,332 of 17,092 eligible vegetable oils tie at 0 g sugar,
+    # so without it the choice among them is arbitrary.
+    taste_scores: dict[str, Optional[float]] = {}
+    if len(pool) and use_taste_tiebreak and "ingredients_tags" in pool.columns:
+        head = pool.head(max(top_n * 20, 50))
+        entries = [{"code": r["code"], "value": float(r[driver]),
+                    "tags": r.get("ingredients_tags")} for _, r in head.iterrows()]
+        ordered = break_ties(entries, original.get("ingredients_tags"))
+        taste_scores = {e["code"]: e["taste_similarity"] for e in ordered}
+        rank = {e["code"]: i for i, e in enumerate(ordered)}
+        head = head.assign(_taste_rank=head["code"].map(rank)).sort_values("_taste_rank")
+        pool = pd.concat([head.drop(columns="_taste_rank"), pool.iloc[len(head):]])
+
     orig_val = original[driver]
     results = []
     for _, row in pool.head(top_n).iterrows():
@@ -368,6 +390,12 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
         rec.reasons = _build_reasons(rec.candidate_name, avoid_ingredient, cfg["driver_label"],
                                       orig_val, cand_val, pct, rec.needs_verification, rec.still_high,
                                       exclusion_unverified, cfg["daily_budget_g"], cfg["daily_budget_source"])
+        rec.taste_similarity = taste_scores.get(
+            row["code"], similarity(original.get("ingredients_tags"), row.get("ingredients_tags")))
+        if rec.taste_similarity is not None:
+            rec.reasons.append(
+                f"Shares {rec.taste_similarity:.0%} of its ingredients with the original "
+                f"(used only to choose between equally healthy options)")
         results.append(rec)
     return results
 

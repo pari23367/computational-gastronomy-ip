@@ -217,6 +217,9 @@ function renderResults(data) {
     const evidence = r.verified_by === "tags"
       ? "Checked against language-independent ingredient tags."
       : "Checked against raw ingredient text only (English match).";
+    const taste = r.taste_similarity === null || r.taste_similarity === undefined ? ""
+      : `<span class="taste" title="Ingredient overlap with your product. Only used to choose between equally healthy options — it never overrides the health ranking.">
+           ${Math.round(r.taste_similarity * 100)}% ingredient match</span>`;
     return `
       <article class="result">
         <header>
@@ -224,6 +227,7 @@ function renderResults(data) {
             <h4>${esc(r.product_name || "(no name recorded)")}
               <span class="band ${r.driver_band}">${r.driver_band}</span></h4>
             <div class="brand">${esc(r.brands || "Brand not recorded")} · ${esc(r.code)}</div>
+            ${taste}
           </div>
           <div class="value">
             <div class="num">${r.driver_value === null ? "n/a" : r.driver_value + "g"}</div>

@@ -124,6 +124,17 @@ def test_known_bad_oil_records_are_caught(oils):
         assert not q.is_rankable("saturated-fat_100g")
 
 
+def test_vectorised_mask_matches_rowwise(oils):
+    """rankable_mask is vectorised for speed (50-105x). It must stay exactly
+    equivalent to assess(), or the fast path would silently diverge from the
+    documented rules."""
+    sample = oils.head(4000)
+    for field in ["saturated-fat_100g", "sugars_100g", "sodium_100g"]:
+        fast = rankable_mask(sample, field)
+        slow = sample.apply(lambda r: assess(r).is_rankable(field), axis=1)
+        assert int((fast != slow).sum()) == 0, f"{field} diverged"
+
+
 def test_coconut_oil_is_not_recommended_as_its_own_replacement(oils):
     """The original bug, end to end."""
     results = recommend(oils, COCONUT_OIL_ORIGINAL, "palm oil", "cardiovascular", top_n=10)

@@ -51,11 +51,20 @@ undetected.
 
 ## Evaluation
 
-### 6. The 6a guideline evaluation has not been run — **open**
+### 6. 6a is run, but partly circular — **accepted, must be disclosed**
 
-It was blocked by corrupted nutrient data. That blocker is now fixed, so it
-can proceed, but **no evaluation result exists yet**. Nothing about guideline
-conformance should be claimed.
+Completed 2026-10-15 (1,200 scanned products). Results in
+`docs/RESEARCH_REPORT.md` §4 and `data/evaluation/evaluation_6a.json`.
+
+**The limitation to state out loud:** the system ranks by exactly the nutrient
+the guideline thresholds, so its 99.9% pooled rate is close to arithmetically
+guaranteed and is *not* evidence of clinical validity. The informative results
+are that a random alternative is no better than the original (49.9% vs 49.8%),
+and that some categories barely comply at all (1.2% of butters meet the
+saturated-fat threshold).
+
+Per-100g thresholds also ignore serving size: 100 g of oil and 100 g of yogurt
+are not comparable acts of eating.
 
 ### 7. Ground truth is AI-drafted, not human-verified — **open**
 
@@ -98,6 +107,13 @@ than returning unrelated products. Adding a category is one
 
 Manual barcode entry only. Camera scanning needs a JS barcode library and
 HTTPS.
+
+### 12a. Flavour similarity is an ingredient-overlap proxy — **open**
+
+vision.md names FlavorDB. Phase 3 uses Jaccard overlap of OFF ingredient tags
+instead. It has not been validated against human taste judgement, and no
+user-preference data exists, so no claim is made that users prefer these
+picks. The tested guarantee is narrower: flavour never overrides health.
 
 ### 12. No photo/OCR path — **open**
 
