@@ -1,4 +1,4 @@
-# Handoff — 15 October 2026
+# Final handoff — 15 October 2026
 
 ## Running it
 
@@ -7,77 +7,112 @@ cd D:\IP
 venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m uvicorn api:app --reload --app-dir src --port 8000
+python -m uvicorn api:app --app-dir src --port 8000
 ```
 
-Open **http://127.0.0.1:8000**. No API key needed.
+Open **http://127.0.0.1:8000**. No API key required.
 
-**Demo path that works well:**
+Add `--reload` during development. If port 8000 is busy, use `--port 8001`.
 
-1. Click the `0001200000005` sample (coconut oil) — this is the record that
-   caused the bug, so it's the best thing to show.
-2. Pick an ingredient chip, e.g. *palm oil*.
-3. Choose **Cardiovascular**.
-4. Click *Find alternatives* → real olive oils, with reasons and source links.
-
-Also worth showing: `8000500367582` (Arabic label — the ingredient check
-reports *Detected* via tags, which the old English-only matcher got wrong),
-and `3017620425035` (French Nutella — demonstrates the honest 422 error for
-the ~5% of products missing from local files).
-
-If `data/categories/` is empty, rebuild it:
+If `data/categories/` is empty, rebuild it (needs the 1.3 GB dump, so do this
+before a meeting, not during one):
 
 ```bash
-python src/download_dump.py     # ~1.3 GB, one time, resumable
+python src/download_dump.py
 python src/build_category.py "Chocolate spreads" "Vegetable oils" \
     "Breakfast cereals" "Butters" "Yogurts"
 ```
 
-## What works
+See **`docs/DEMO_SCRIPT.md`** for a 5–7 minute walkthrough with the exact
+barcodes and what each one demonstrates.
 
-- Live barcode lookup from Open Food Facts (~1–2 s)
-- Product display: image, ingredients, tags, allergens, nutrients, data-quality warnings
-- Ingredient avoidance via language-independent tags with family matching, reporting *how* it decided
-- Deterministic ranking by one clinically-sourced nutrient per goal
-- Plausibility filter blocking corrupted values from winning
-- Five categories, 97,511 products
-- Honest failure modes: unknown barcode, product missing locally, no eligible alternatives
+---
+
+## Status of every claim
+
+Evidence levels are kept distinct deliberately.
+
+| Item | Status |
+|---|---|
+| Web application runs locally | **End-to-end verified** over HTTP |
+| Live product lookup | **End-to-end verified** (~1–2 s) |
+| Ingredient avoidance (tags → text → parser) | **Automated-test verified** |
+| Deterministic ranking | **Automated-test verified** |
+| Plausibility filter | **Automated-test verified** + audited across 97,511 products |
+| Flavour tie-breaking (Phase 3) | **Automated-test verified** + demonstrated on real data |
+| Parser fallback + graceful degradation | **Automated-test verified** |
+| Evaluation 6a | **Experimentally evaluated** (1,200 products) |
+| Parser benchmark 6b | **Experimentally evaluated**, ground truth **not independently reviewed** |
+| Browser UI | **Not automation-tested** — manual check needed |
+| Deployment | **Planned only**, not attempted |
+| Camera scanning / OCR | **Not implemented** |
 
 ## Tests
 
 ```
-pytest tests/ -q     ->  32 passed
+pytest tests/ -q     ->  69 passed
 ```
 
-Backend endpoints verified over live HTTP (health, goals, categories, product
-200/400/404, ingredient-check, recommend, static files). The browser UI was
-**not** tested with automation — verify manually using the demo path above.
+Recommender 16 · data quality 17 · taste tie-break 16 · API 20 (mocked OFF,
+no internet needed).
 
-## Not done
+Other reproducible commands:
 
-- **6a guideline evaluation** — unblocked but not run. No conformance result exists.
-- **Human ground-truth review** — `data/ground_truth/review_sheet.csv` is ready.
-- Phase 3 (taste tiebreaker), camera scanning, photo/OCR, deployment.
-- Arabic ground-truth coverage; weaker-model comparison.
+```bash
+python src/audit_categories.py                  # data-quality report
+python src/evaluate_6a.py --sample 80 --seed 7  # the 6a evaluation
+python src/score_parser.py                      # parser benchmark
+python src/compare_baseline.py                  # schema-locked vs free-form
+```
+
+## Headline results
+
+- **Data quality:** 784 of 97,511 products flagged (0.8%). The coconut-oil
+  failure is fixed and regression-tested.
+- **6a:** pooled original 49.8% → system 99.9%, naive 49.9%. **Partly
+  circular** — see `RESEARCH_REPORT.md` §4.1 before quoting it.
+- **6b:** 92% clean/garbage classification; 1.2% extra and 1.2% missed
+  ingredients (strict); 0/164 percentage errors; 0/164 allergen-flag errors.
+- **Multilingual:** exact-tag matching would miss ~38% of palm-oil products;
+  family matching fixes it.
+
+## What is deliberately not claimed
+
+Clinical validity. Medical safety. That 6a shows more than internal
+consistency. Arabic parser accuracy. Any user-preference result for flavour
+similarity.
+
+## Known limitations
+
+Full list in `docs/KNOWN_ISSUES.md`. The ones that matter most:
+
+1. **Ground truth is AI-drafted.** Every parser number rests on it.
+   `data/ground_truth/review_sheet.csv` is ready for a human.
+2. **~5% of each category is missing** — OFF files some products under
+   untranslated slugs its own taxonomy lacks. The app says so rather than
+   guessing.
+3. **Only 5 categories.** Anything else has no candidates.
+4. **Per-100 g thresholds ignore serving size.**
+5. **The comparability guard is an unvalidated heuristic.**
 
 ## Configuration
 
-- `.env.example` lists `GROQ_API_KEY`, needed only by the research parser
-  scripts. `.env` is gitignored.
-- `data/` is gitignored except `data/ground_truth/`. The 1.28 GB dump and the
-  built category files are local only, and regenerable from the scripts.
+- `.env.example` documents `GROQ_API_KEY`, needed only by the parser scripts
+  and the optional fallback. `.env` is gitignored.
+- `data/` is gitignored except `data/ground_truth/` and `data/evaluation/`,
+  which hold non-reproducible annotation work and cited results.
 
 ## Git
 
-Commits are pushed through `2cd2790`. Everything from this session —
-`src/data_quality.py`, `src/api.py`, `src/audit_categories.py`, `web/`,
-`tests/test_data_quality.py`, `docs/`, and the `src/recommend.py` changes — is
-**committed in this session's final commit**. The two `.pptx` decks remain
-untracked by prior choice.
+All work is committed and pushed. The two `.pptx` decks remain untracked by
+prior choice and were not modified.
 
-## Next
+## Next three things
 
-1. Run the 6a evaluation — it's the biggest missing research result.
-2. Get the ground-truth sheet reviewed by a person.
-3. Decide the photo/OCR scope, since 72% of OFF products have no ingredient
-   text and that's the real coverage ceiling.
+1. **Get the ground-truth sheet reviewed by a person.** It is the single
+   weakest link — every 6b number depends on labels written without
+   independent checking.
+2. **Decide the photo/OCR scope.** 72% of OFF products have no ingredient
+   text at all; that, not parsing quality, is the real coverage ceiling.
+3. **Attempt deployment** following `docs/DEPLOYMENT.md`, starting with the
+   bundle-size question.

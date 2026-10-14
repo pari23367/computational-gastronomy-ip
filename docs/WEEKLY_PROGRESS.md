@@ -109,9 +109,20 @@ Week 3 evaluation would have measured data errors, not the system.
 
 **Tests:** 32 passed (16 recommender + 16 new data-quality).
 
-### Not done this week
+### Also completed this week
 
-- The **6a evaluation is still not run.** It is now unblocked.
+- **Evaluation 6a run** over 1,200 products. Pooled: original 49.8%, system
+  99.9%, naive 49.9%. Reported with its partial circularity stated up front —
+  the system ranks by the nutrient the guideline tests, so the honest findings
+  are that a random alternative helps not at all (49.9% vs 49.8%) and that
+  only 1.2% of butters meet the saturated-fat guideline.
+- **Phase 3 implemented**: flavour tie-breaking among health-equivalent
+  candidates, which matters because 16,332 of 17,092 eligible oils tie at
+  0 g sugar.
+- **Parser settled as a fallback**, used only when tags are absent.
+- **Tests: 69 passing**, up from 32.
+
+### Not done this week
 - Ground truth remains AI-drafted; the review sheet is prepared but no human
   has reviewed it.
 - Phase 3 not started. No camera scanning, no photo/OCR, not deployed.

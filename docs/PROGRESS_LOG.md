@@ -5,6 +5,74 @@ are copied from real runs.
 
 ---
 
+## 2026-10-15 (later) — Evaluation 6a, Phase 3, parser integration
+
+**Objective.** Finish the outstanding research: run the guideline evaluation,
+implement flavour tie-breaking, and settle the parser integration question.
+
+### Files added
+`src/evaluate_6a.py`, `src/taste_similarity.py`, `tests/test_api.py`,
+`tests/test_taste_similarity.py`, `docs/RESEARCH_REPORT.md`,
+`docs/DEPLOYMENT.md`, `docs/DEMO_SCRIPT.md`,
+`data/evaluation/evaluation_6a.json`.
+
+### Work completed
+
+**1. Evaluation 6a run** over 1,200 scanned products (5 categories x 3 goals,
+80 each, seed 7). Pooled: original 49.8%, system 99.9%, naive 49.9%, with an
+alternative always found. Reported with its circularity stated plainly rather
+than as a headline.
+
+**2. A performance blocker found and fixed.** The first evaluation run did not
+finish: `rankable_mask` applied `assess` row-by-row across tens of thousands
+of products on every call. Vectorised it — **50-105x faster**, verified to
+produce **0 mismatches** against the row-wise rules on 4,000 real rows, and
+that equivalence is now a permanent test. This also sped up every API request.
+
+**3. Hand-verified one evaluation cell.** Butters/cardiovascular was the only
+cell below 100%, so I checked it: 48 of 4,136 butters (1.2%) meet the
+threshold; median original 54.0 g vs median recommendation 0.0 g. The
+asymmetry is evidence the measurement is real, not hard-coded.
+
+**4. Phase 3 implemented.** Measured first whether ties even occur — they
+dominate: 16,332 of 17,092 eligible vegetable oils tie at 0 g sugar. Built
+Jaccard overlap over OFF ingredient tags, applied only within health-
+equivalent groups. Demonstrated effect: for a hazelnut spread the top pick
+moves from a sesame vegan spread (21% overlap) to "Hazelnut Spread with
+Cocoa" (77%).
+
+**5. Parser integrated as a fallback.** Evidence order is tags, then text,
+then LLM. Tested that the parser is *not* called when tags already answer.
+
+**6. A real bug found while testing.** `/api/parser-status` reported no
+credentials despite `.env` containing the key — `api.py` never called
+`load_dotenv()`, so the parser fallback would have silently never fired.
+Fixed and verified.
+
+### Tests run (actual)
+
+```
+pytest tests/ -q
+69 passed in 5.30s
+```
+
+Up from 32. The 20 new API tests mock Open Food Facts, so they need no
+internet and cover timeouts, connection errors, malformed JSON, 404/400, and
+the missing-evidence "unknown" path.
+
+### Decisions
+
+Evaluation output is now tracked in git (`!data/evaluation/`) so the numbers
+in the research report stay checkable against the run that produced them.
+
+### Remaining problems
+
+Ground truth still unverified by a human. No Arabic coverage. Flavour
+similarity is an unvalidated ingredient-overlap proxy, not FlavorDB. Not
+deployed. No camera or OCR path.
+
+---
+
 ## 2026-10-15 — Fix the data blocker, build the application
 
 **Objective.** Unblock the Week 3 evaluation by stopping corrupted nutrient

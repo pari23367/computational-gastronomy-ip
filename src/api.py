@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -30,6 +31,10 @@ from fetch_category import USER_AGENT
 from recommend import (CATEGORY_DIR, GOAL_CONFIG, excludes_ingredient,
                        excludes_ingredient_by_tags, load_category, recommend,
                        traffic_light)
+
+# Without this the parser fallback silently never fires: GROQ_API_KEY lives
+# in .env, and os.environ alone does not see it.
+load_dotenv()
 
 OFF_PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product/{code}"
 OFF_TIMEOUT_SECONDS = 12

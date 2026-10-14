@@ -76,6 +76,30 @@ outside — both produce a nonsensical recommendation — but have completely
 different causes (corrupt data vs. correct data in the wrong category) and
 need completely different fixes.
 
+### Results I can now show
+
+**The evaluation is done.** Across 1,200 products, the alternatives my system
+picks meet the dietary guideline 99.9% of the time, against 49.8% for the
+product the user started with.
+
+I want to flag the weakness myself rather than have it found for me: that
+number is **partly circular**, because I rank products by the same nutrient I
+then test them against. With thousands of candidates, the lowest one almost
+always passes. So I treat two other results as the real findings:
+
+- Picking a *random* alternative from the same category helps **not at all**
+  (49.9%, essentially identical to keeping your original). So the benefit
+  comes from ranking deliberately, not from switching products.
+- Some categories barely comply at all — only 48 of 4,136 butters (1.2%) meet
+  the saturated-fat guideline — and the system still reliably finds them.
+
+**Personalization is implemented.** Flavour similarity now breaks ties between
+equally healthy options. This matters more than it sounds: 16,332 of 17,092
+eligible vegetable oils tie at zero sugar, so without it the choice among them
+was arbitrary. For a hazelnut spread it now suggests another hazelnut spread
+(77% ingredient overlap) instead of a sesame one (21%). It can never promote a
+less healthy product, and there's a test enforcing that.
+
 ### What I will do next
 
 1. Run the guideline evaluation now it is unblocked.
