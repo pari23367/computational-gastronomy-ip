@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-10-15 (Week 3)
+Last updated: 2026-10-27 (Week 5)
 
 ## Goal
 
@@ -18,11 +18,21 @@ FastAPI backend (src/api.py)
       |-- live lookup ------->  Open Food Facts API  (~1-2s for the scanned product)
       |-- candidates --------->  data/categories/*.parquet  (prebuilt locally)
       |-- plausibility ------->  src/data_quality.py
+      |-- same kind of food -->  src/category_identity.py
+      |                            + data/taxonomy/categories.json
       |-- ranking ------------>  src/recommend.py   (deterministic, no LLM)
 
 src/parse_ingredients.py        LLM parser -- research benchmark only,
                                 NOT on the recommendation path
 ```
+
+`category_identity.py` exists because OFF's `categories_en` lists every
+category a product is *associated with*, not what it is — potato chips are
+tagged `Vegetable oils` because they are fried in it. It resolves the
+product's own `main_category_en` against OFF's category taxonomy and
+compares macronutrient composition against the scanned product. Download the
+taxonomy once with `python src/download_taxonomy.py`; without it the
+identity half is skipped and only the composition half applies.
 
 Candidates come from local files because fetching a category live is not
 viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
@@ -37,7 +47,15 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
   and says "cannot determine" when evidence is absent.
 - **Deterministic ranking** by one clinically-sourced nutrient per goal
   (hypertension→sodium, diabetes→sugar, cardiovascular→saturated fat).
-- **Plausibility filter** preventing corrupted nutrient values from winning.
+- **Plausibility filter** preventing corrupted nutrient values from winning,
+  including a fat-vs-saturated-fat cross-check that catches records the
+  energy rules structurally cannot.
+- **Same-kind guard** keeping snacks out of the oil results: OFF tags potato
+  chips as `Vegetable oils` because they are fried in it, and the previous
+  energy-density band let them through.
+- **Off-goal warnings**: a product that is good for the selected goal but
+  high in a nutrient that goal ignores is ranked last and labelled, not
+  hidden.
 - **Five categories**: chocolate spreads, vegetable oils, breakfast cereals,
   butters, yogurts — 97,511 products, 12.6 MB.
 - **Data-quality warnings** surfaced in the UI rather than hidden.
@@ -48,12 +66,12 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
 ## Test results (actually run, 2026-10-15)
 
 ```
-pytest tests/ -q   ->  69 passed
+pytest tests/ -q   ->  102 passed
 ```
 
-Recommender (16), data quality (17), taste tie-break (16), API with mocked
-Open Food Facts responses (20). The API tests need no internet. Backend
-endpoints were additionally exercised over live HTTP.
+Recommender (22), data quality (21), category identity (23), taste tie-break
+(16), API with mocked Open Food Facts responses (20). The API tests need no
+internet. Backend endpoints were additionally exercised over live HTTP.
 
 ## Known issues
 
@@ -61,6 +79,9 @@ See [KNOWN_ISSUES.md](KNOWN_ISSUES.md). The significant ones:
 
 - ~5% of a category is missing from local files (OFF stores some products
   under untranslated category slugs its own taxonomy doesn't contain).
+- The same-kind guard's composition bound (0.10) is chosen, not derived, and
+  excludes 0.4%-11.6% of a category depending on how varied it is.
+- Off-goal demotion is a departure from vision.md §5's two-term ranking.
 - 6a is partly circular: the system ranks by the nutrient the guideline
   thresholds, so its ~100% rate is close to arithmetically guaranteed.
 - Ground truth is AI-drafted and not independently human-verified.
@@ -87,6 +108,7 @@ pip install -r requirements.txt
 
 # 2. category data must exist. If data/categories/ is empty:
 python src/download_dump.py          # ~1.3 GB, one time
+python src/download_taxonomy.py      # ~5 MB, needed by the same-kind guard
 python src/build_category.py "Chocolate spreads" "Vegetable oils" \
     "Breakfast cereals" "Butters" "Yogurts"
 
@@ -107,4 +129,5 @@ scripts, which are not part of the web app.
 ```bash
 pytest tests/ -q
 python src/audit_categories.py      # data-quality report across all categories
+python src/calibrate_identity.py    # evidence for the same-kind guard's bound
 ```

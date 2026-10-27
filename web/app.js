@@ -210,8 +210,13 @@ function renderResults(data) {
   }
 
   $("#results").innerHTML = data.results.map((r) => {
-    const reasons = r.reasons.map((x) =>
-      `<li class="${/^CAVEAT/.test(x) ? "caveat" : ""}">${esc(x)}</li>`).join("");
+    const reasons = r.reasons.map((x) => {
+      // WARNING lines flag a nutrient outside the selected goal; CAVEAT
+      // lines flag uncertainty in the goal's own evidence. Different
+      // problems, so they are styled differently.
+      const kind = /^WARNING/.test(x) ? "offgoal" : /^CAVEAT/.test(x) ? "caveat" : "";
+      return `<li class="${kind}">${esc(x)}</li>`;
+    }).join("");
     const delta = r.improvement_pct === null ? ""
       : `<div class="delta">${r.improvement_pct >= 0 ? "↓" : "↑"} ${Math.abs(r.improvement_pct).toFixed(0)}% vs yours</div>`;
     const evidence = r.verified_by === "tags"
@@ -220,13 +225,22 @@ function renderResults(data) {
     const taste = r.taste_similarity === null || r.taste_similarity === undefined ? ""
       : `<span class="taste" title="Ingredient overlap with your product. Only used to choose between equally healthy options — it never overrides the health ranking.">
            ${Math.round(r.taste_similarity * 100)}% ingredient match</span>`;
+    // These candidates are good for the stated goal but risky on another
+    // nutrient, so they are ranked last and labelled rather than hidden.
+    const offGoal = r.has_off_goal_risk
+      ? `<div class="offgoal-badge" title="Good for your goal, but there is a problem on a nutrient your goal does not cover. Shown after the alternatives without this problem.">
+           ⚠ ${r.off_goal_risks.map((w) => esc(
+                w.kind === "high" ? `high in ${w.label}` : `${w.label} unverifiable`)).join(" · ")}
+         </div>`
+      : "";
     return `
-      <article class="result">
+      <article class="result${r.has_off_goal_risk ? " has-offgoal" : ""}">
         <header>
           <div>
             <h4>${esc(r.product_name || "(no name recorded)")}
               <span class="band ${r.driver_band}">${r.driver_band}</span></h4>
             <div class="brand">${esc(r.brands || "Brand not recorded")} · ${esc(r.code)}</div>
+            ${offGoal}
             ${taste}
           </div>
           <div class="value">

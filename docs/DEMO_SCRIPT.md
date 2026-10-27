@@ -73,7 +73,7 @@ alternatives.
 **Result:** real olive oils. Point out the data-quality warnings on any card
 that has them.
 
-> "784 of 97,511 products get flagged — 0.8%. Precise enough to catch the bad
+> "879 of 97,511 products get flagged — 0.9%. Precise enough to catch the bad
 > ones without throwing away good data."
 
 **If asked what happened next:** once the corrupt records were gone, the top
@@ -81,6 +81,25 @@ suggestions became *raspberries and sardines*, which Open Food Facts files
 under vegetable oils. Their data was perfectly valid — that was
 miscategorisation, a completely different bug needing a completely different
 fix.
+
+**And the fix after that one.** The first answer to miscategorisation was an
+energy-density band, which worked on raspberries (31 kcal) and hid the rest
+of the problem. Scanning a 900 kcal oil, the band accepted 450–1800 kcal —
+most of the snack aisle. The #2 recommendation for coconut oil was *roasted
+seaweed*: 600 kcal, 20 g protein.
+
+> "The real mistake was conceptual. Open Food Facts tags potato chips with
+> `Vegetable oils`, because chips are fried in it. I was reading a list of
+> things a product is *associated with* as a statement of what it *is*. No
+> stricter string matching fixes that — the tag is genuinely there. So I
+> check identity two ways instead: the product's own main category has to
+> sit under vegetable oils in Open Food Facts' taxonomy, and its fat and
+> protein have to look like the product you scanned."
+
+**If asked why two checks:** neither alone works. The taxonomy check misses
+the seaweed, because Open Food Facts really does record its main category as
+extra-virgin olive oil. Composition catches that. Composition alone nearly
+misses the veggie straws, which are 89% fat; the taxonomy catches those.
 
 ---
 
@@ -118,14 +137,20 @@ Also try a nonsense barcode to show the error handling.
 ## 6. The research result (1 minute, slides or `docs/RESEARCH_REPORT.md`)
 
 > "I ran the guideline evaluation over 1,200 products. The system's picks meet
-> the guideline 99.9% of the time versus 49.8% for the original product.
+> the guideline 99.2% of the time versus 50.2% for the original product.
 >
 > But I want to be upfront: that number is partly circular, because I rank by
 > the same nutrient I then test against. The honest findings are different.
 > First, picking a *random* alternative from the same category gives you
 > nothing — 49.9%, basically identical to keeping what you had. So deliberate
-> ranking is what helps. Second, only 1.2% of butters meet the saturated-fat
+> ranking is what helps. Second, only 0.5% of butters meet the saturated-fat
 > guideline at all, and the system still reliably finds them."
+
+**If asked why the number went down:** it was 99.9% in the October 15 run.
+Tightening the data-quality rules removed records claiming 82 g fat and 0 g
+saturated fat. Those satisfied a saturated-fat guideline arithmetically, so
+they were inflating the score — 27 of the 48 butters that looked compliant
+were corrupt. The lower number is the more trustworthy one.
 
 ---
 

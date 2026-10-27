@@ -129,7 +129,7 @@ def test_vectorised_mask_matches_rowwise(oils):
     equivalent to assess(), or the fast path would silently diverge from the
     documented rules."""
     sample = oils.head(4000)
-    for field in ["saturated-fat_100g", "sugars_100g", "sodium_100g"]:
+    for field in ["saturated-fat_100g", "sugars_100g", "sodium_100g", "fat_100g"]:
         fast = rankable_mask(sample, field)
         slow = sample.apply(lambda r: assess(r).is_rankable(field), axis=1)
         assert int((fast != slow).sum()) == 0, f"{field} diverged"
@@ -159,3 +159,48 @@ def test_no_candidates_returns_empty_not_an_error(oils):
     results = recommend(oils, COCONUT_OIL_ORIGINAL,
                         "zzz-not-a-real-ingredient-zzz-oil-water", "cardiovascular")
     assert isinstance(results, list)
+
+
+# ---- Rule 5: saturated fat against total fat ----
+
+def test_saturated_fat_cannot_exceed_total_fat():
+    """Saturated fat is a component of total fat. A record claiming more of
+    the part than the whole is self-contradictory, so neither figure can be
+    trusted."""
+    q = assess({"fat_100g": 10.0, "saturated-fat_100g": 40.0,
+                "energy-kcal_100g": 400.0})
+    assert "saturated_fat_exceeds_total_fat" in q.flags
+    assert not q.is_rankable("saturated-fat_100g")
+    assert not q.is_rankable("fat_100g")
+
+
+def test_small_saturated_fat_overshoot_is_tolerated():
+    """Rounding must not be read as contradiction: 82.0 vs 82.3 is how real
+    labels round, not a corrupt record."""
+    q = assess({"fat_100g": 82.0, "saturated-fat_100g": 82.3,
+                "energy-kcal_100g": 740.0})
+    assert "saturated_fat_exceeds_total_fat" not in q.flags
+    assert q.is_rankable("saturated-fat_100g")
+
+
+def test_high_fat_with_exactly_zero_saturated_fat_is_suspicious():
+    """The 27 butters that record 82 g fat and 0 g saturated fat. The energy
+    rules cannot see this -- the fat still accounts for the calories -- and
+    left unflagged it sorts straight to the top of a cardiovascular ranking."""
+    q = assess({"fat_100g": 82.0, "saturated-fat_100g": 0.0,
+                "energy-kcal_100g": 740.0, "proteins_100g": 0.7})
+    assert "fat_without_saturated_fat" in q.flags
+    assert not q.is_rankable("saturated-fat_100g")
+    # Only the saturated-fat figure is discredited; total fat is untouched.
+    assert q.is_rankable("fat_100g")
+
+
+def test_low_fat_product_may_genuinely_have_zero_saturated_fat():
+    """The rule must not fire on products where a true zero is ordinary --
+    the same reasoning that stopped the plausibility filter rejecting the
+    95.3% of vegetable oils with genuinely zero sugar."""
+    q = assess({"fat_100g": 0.2, "saturated-fat_100g": 0.0,
+                "energy-kcal_100g": 60.0, "proteins_100g": 3.5,
+                "sugars_100g": 4.0})
+    assert "fat_without_saturated_fat" not in q.flags
+    assert q.is_rankable("saturated-fat_100g")

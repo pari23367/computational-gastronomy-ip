@@ -19,6 +19,7 @@ before a meeting, not during one):
 
 ```bash
 python src/download_dump.py
+python src/download_taxonomy.py
 python src/build_category.py "Chocolate spreads" "Vegetable oils" \
     "Breakfast cereals" "Butters" "Yogurts"
 ```
@@ -50,16 +51,17 @@ Evidence levels are kept distinct deliberately.
 ## Tests
 
 ```
-pytest tests/ -q     ->  69 passed
+pytest tests/ -q     ->  102 passed
 ```
 
-Recommender 16 · data quality 17 · taste tie-break 16 · API 20 (mocked OFF,
-no internet needed).
+Recommender 22 · data quality 21 · category identity 23 · taste tie-break 16
+· API 20 (mocked OFF, no internet needed).
 
 Other reproducible commands:
 
 ```bash
 python src/audit_categories.py                  # data-quality report
+python src/calibrate_identity.py                # same-kind guard calibration
 python src/evaluate_6a.py --sample 80 --seed 7  # the 6a evaluation
 python src/score_parser.py                      # parser benchmark
 python src/compare_baseline.py                  # schema-locked vs free-form
@@ -67,9 +69,14 @@ python src/compare_baseline.py                  # schema-locked vs free-form
 
 ## Headline results
 
-- **Data quality:** 784 of 97,511 products flagged (0.8%). The coconut-oil
+- **Data quality:** 879 of 97,511 products flagged (0.9%). The coconut-oil
   failure is fixed and regression-tested.
-- **6a:** pooled original 49.8% → system 99.9%, naive 49.9%. **Partly
+- **Same-kind guard:** snacks that OFF files under "Vegetable oils" (potato
+  chips, veggie straws, roasted seaweed) can no longer be recommended as
+  alternatives to an oil. Replaced an energy-density band that passed them.
+- **6a:** pooled original 50.2% → system 99.2%, naive 49.9% (re-run
+  2026-10-27; was 99.9% before corrupt records stopped counting as
+  compliant). **Partly
   circular** — see `RESEARCH_REPORT.md` §4.1 before quoting it.
 - **6b:** 92% clean/garbage classification; 1.2% extra and 1.2% missed
   ingredients (strict); 0/164 percentage errors; 0/164 allergen-flag errors.

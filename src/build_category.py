@@ -34,11 +34,18 @@ RENAME = {
     "ingredients_tags": "ingredients_tags",
     "allergens_en": "allergens_en",
 }
+# main_category_en is OFF's single best guess at what the product *is*, as
+# opposed to categories_en, which is a flat bag of everything the product is
+# associated with -- potato chips carry "Vegetable oils" there because they
+# are fried in it. fat_100g is the sharpest signal for whether a candidate is
+# actually a fat: a cooking oil is ~100 g/100 g, a crisp is ~35 g. Both feed
+# the identity gate in category_identity.py.
 USE_COLS = [
-    "code", "product_name", "brands", "categories_en", "ingredients_text",
-    "ingredients_tags", "ingredients_analysis_tags", "allergens_en", "countries_en",
+    "code", "product_name", "brands", "categories_en", "main_category_en",
+    "ingredients_text", "ingredients_tags", "ingredients_analysis_tags",
+    "allergens_en", "countries_en",
     "sugars_100g", "salt_100g", "sodium_100g", "saturated-fat_100g",
-    "energy-kcal_100g", "proteins_100g",
+    "fat_100g", "energy-kcal_100g", "proteins_100g",
 ]
 LIST_COLS = ["categories_tags_en", "ingredients_tags", "ingredients_analysis_tags"]
 
@@ -100,7 +107,8 @@ def build(categories: list[str]) -> None:
                 df[col] = df[col].fillna("").apply(
                     lambda v: [x.strip() for x in v.split(",") if x.strip()])
         for col in ["sugars_100g", "salt_100g", "sodium_100g",
-                    "saturated-fat_100g", "energy-kcal_100g", "proteins_100g"]:
+                    "saturated-fat_100g", "fat_100g", "energy-kcal_100g",
+                    "proteins_100g"]:
             df[col] = pd.to_numeric(df[col], errors="coerce")
         path = OUT_DIR / f"{slug(original)}.parquet"
         df.to_parquet(path, index=False)

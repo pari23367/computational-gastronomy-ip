@@ -28,9 +28,9 @@ from pydantic import BaseModel, Field
 
 from data_quality import assess
 from fetch_category import USER_AGENT
-from recommend import (CATEGORY_DIR, GOAL_CONFIG, excludes_ingredient,
-                       excludes_ingredient_by_tags, load_category, recommend,
-                       traffic_light)
+from recommend import (CATEGORY_DIR, GOAL_CONFIG, NO_INGREDIENT_FILTER,
+                       excludes_ingredient, excludes_ingredient_by_tags,
+                       load_category, recommend, traffic_light)
 
 # Without this the parser fallback silently never fires: GROQ_API_KEY lives
 # in .env, and os.environ alone does not see it.
@@ -290,8 +290,9 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             f"products -- see docs/KNOWN_ISSUES.md.")
 
     try:
-        results = recommend(df, req.code, req.avoid_ingredient or "\x00none\x00",
-                            req.goal, top_n=req.top_n)
+        results = recommend(df, req.code, req.avoid_ingredient or NO_INGREDIENT_FILTER,
+                            req.goal, top_n=req.top_n,
+                            category_label=label)
     except ValueError as e:
         raise HTTPException(422, str(e))
 
@@ -315,6 +316,12 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             "taste_similarity": r.taste_similarity,
             "needs_verification": r.needs_verification,
             "exclusion_unverified": r.exclusion_unverified,
+            # Nutrients outside the selected goal on which this product is
+            # 'high' or unverifiable. The product is still offered -- these
+            # are shown as a warning and sort it below the clean candidates,
+            # rather than being filtered out of sight.
+            "off_goal_risks": r.off_goal_risks,
+            "has_off_goal_risk": r.has_off_goal_risk,
             "verified_by": _clean(row.get("verified_by")) or "text",
             "nutriments": {f: _clean(row.get(f)) for f in NUTRIENT_FIELDS},
             "quality": _quality_payload(row),

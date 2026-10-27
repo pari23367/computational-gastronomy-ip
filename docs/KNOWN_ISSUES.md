@@ -34,18 +34,68 @@ Small for the market. Relevant if the demo is framed around Indian products.
 
 ### 4. Miscategorised products — **mitigated**
 
-OFF files sardines-in-olive-oil and even raspberries under "Vegetable oils".
-Their nutrient data is valid, so no plausibility rule rejects them. The
-comparability guard (energy density within 0.5×–2× of the scanned product)
-filters them in practice, but it is an unvalidated heuristic that could
-exclude a legitimate alternative.
+OFF's `categories_en` is a bag of every category a product is *associated
+with*, not a statement of what it is. "Regular Potato Chips" carries
+`Vegetable oils` because it is fried in vegetable oil. Exact-match building
+is already in place and is not the problem — the tag is genuinely there.
+
+**What was wrong until 2026-10-27.** The guard was an energy-density band
+(0.5×–2× of the scanned product). Scanning a 900 kcal oil, that accepted
+450–1800 kcal — most of the snack aisle. Confirmed in the live app: scanning
+coconut oil for cardiovascular returned **"Organic Premium Roasted Seaweed"**
+(600 kcal, 20 g protein) as the #2 recommendation. Potato chips, veggie
+straws, almond butter and pistachio spread were all in the pool. The band
+also could not see the 32% of the oils category that records no energy at
+all.
+
+**What replaced it** (`src/category_identity.py`), two checks, because
+measurement showed neither alone is enough:
+
+1. *Identity* — resolve the product's own `main_category_en` in OFF's
+   category taxonomy and require it to be the searched category or a
+   descendant. Catches almond butter (`en:nut-butters`), pistachio spread,
+   veggie straws and potato chips.
+2. *Composition* — mass fractions of fat and protein compared against the
+   scanned product, bound at 0.10 mean absolute difference. Catches the
+   seaweed, which check 1 cannot: OFF genuinely records its main category as
+   extra-virgin olive oil.
+
+**Still unvalidated.** The 0.10 bound is chosen, not derived. It excludes
+2.4% of vegetable oils, 0.4% of yogurts, 5.2% of breakfast cereals, 7.8% of
+chocolate spreads and 11.6% of butters measured against each category's
+median composition, and the margin to the closest contaminant (veggie
+straws, 0.117) is thin. Reproduce with `python src/calibrate_identity.py`.
+
+**One failure mode to know about.** If the *scanned* product's own fat or
+protein figure is corrupt, the composition check measures against a bad
+reference and can reject most of a legitimate category. Nothing currently
+detects that case.
+
+### 4b. Identity is skipped outside English without the taxonomy — **open**
+
+The identity check resolves `it:olio-extravergine-di-oliva` (146 products)
+and similar untranslated slugs through the taxonomy's 23-language names, but
+`de:öl`, `Олио`, `ro:ulei-de-măsline` and others still resolve to nothing.
+Those products are **kept**, deliberately — a naive "reject unless the name
+contains 'oil'" rule flags 609 products of which only ~100 are genuinely not
+oils, which would repeat the Arabic palm-oil failure in reverse. The cost is
+that for those products only the composition check applies.
 
 ### 5. Corrupted nutrient records — **mitigated**
 
-784 of 97,511 products (0.8%) carry at least one contradiction. They are
+879 of 97,511 products (0.9%) carry at least one contradiction. They are
 excluded from ranking on the affected nutrient only. Records whose energy is
 missing cannot be cross-checked, so some bad zeros certainly remain
 undetected.
+
+A fifth rule was added on 2026-10-27, once `fat_100g` was pulled into the
+category files: saturated fat cannot exceed total fat, and a product with
+≥20 g fat cannot credibly report exactly 0 g saturated fat. This catches 194
+records the energy rules structurally could not — 27 butters record 82 g fat
+beside 0 g saturated fat, which contradicts no energy total because the fat
+still accounts for the calories. Left unflagged they sorted to the top of a
+cardiovascular ranking *and* passed the off-goal check as "low saturated
+fat", so a corrupt record read as a clean bill of health.
 
 ---
 
@@ -53,15 +103,20 @@ undetected.
 
 ### 6. 6a is run, but partly circular — **accepted, must be disclosed**
 
-Completed 2026-10-15 (1,200 scanned products). Results in
+Re-run 2026-10-27 (1,200 scanned products) after the same-kind guard and the
+fat rule narrowed the candidate pool. Results in
 `docs/RESEARCH_REPORT.md` §4 and `data/evaluation/evaluation_6a.json`.
 
 **The limitation to state out loud:** the system ranks by exactly the nutrient
-the guideline thresholds, so its 99.9% pooled rate is close to arithmetically
+the guideline thresholds, so its 99.2% pooled rate is close to arithmetically
 guaranteed and is *not* evidence of clinical validity. The informative results
-are that a random alternative is no better than the original (49.9% vs 49.8%),
-and that some categories barely comply at all (1.2% of butters meet the
+are that a random alternative is no better than the original (49.9% vs 50.2%),
+and that some categories barely comply at all (0.5% of butters meet the
 saturated-fat threshold).
+
+**The re-run lowered the system arm**, from 99.9% to 99.2%. Part of the old
+figure was corrupt records winning: 27 of the 48 butters that appeared to
+meet the saturated-fat guideline recorded 82 g fat beside 0 g saturated fat.
 
 Per-100g thresholds also ignore serving size: 100 g of oil and 100 g of yogurt
 are not comparable acts of eating.
@@ -133,6 +188,29 @@ untested. Parquet files would need bundling with the deploy.
 ---
 
 ## Research framing
+
+### 16. Ranking is no longer driven by the goal's nutrient alone — **open, must be disclosed**
+
+vision.md §5 states the ranking as "rank primarily by health improvement for
+the selected goal, break ties by flavour similarity". Since 2026-10-27 there
+is a third term, applied last: a candidate that is 'high' on a nutrient
+*outside* the selected goal, or whose value for one cannot be trusted, is
+moved below every candidate without that problem and labelled.
+
+Why: scanning coconut oil for hypertension returned another coconut oil with
+85.7 g saturated fat. That is correct under the old contract — hypertension
+ranks on sodium and never looks at fat — but the screen said "better for
+you" and mentioned nothing about the fat.
+
+**This is a deliberate departure from vision.md and should be stated as
+one.** The verdict itself is unchanged and still deterministic; what changed
+is presentation order. Nothing is filtered out, so no alternative becomes
+unreachable. The ordering within each group is still purely the goal's
+driver (`test_demotion_preserves_health_order_within_each_group`).
+
+The honest limitation: "high" here uses the *other* goal's threshold, which
+carries all the per-100 g modelling caveats in item 15, applied to a user
+who did not select that goal.
 
 ### 15. Thresholds are a modelling choice — **open, must be disclosed**
 

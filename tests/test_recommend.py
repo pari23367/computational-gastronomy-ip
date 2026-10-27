@@ -16,8 +16,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from recommend import (  # noqa: E402
-    DATA_PATH, GOAL_CONFIG, excludes_ingredient, looks_non_latin_script,
-    recommend, traffic_light,
+    DATA_PATH, GOAL_CONFIG, NO_INGREDIENT_FILTER, excludes_ingredient,
+    looks_non_latin_script, off_goal_risk_mask, off_goal_warnings, recommend,
+    traffic_light,
 )
 
 NUTELLA_CODE = "3017620425035"  # French ingredients: sucre, huile de palme, noisettes, lait, soja
@@ -113,10 +114,82 @@ def test_regression_arabic_palm_oil_false_negative_is_flagged(df):
     and the reasons text must not claim 'confirmed absent' for this
     candidate. If this test starts failing because the candidate no longer
     appears in results, re-derive top_n or the goal/avoid combo that
-    reproduces it rather than deleting the test."""
-    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=10)
+    reproduces it rather than deleting the test.
+
+    top_n covers the whole pool on purpose. This candidate used to sit in the
+    top 10; off-goal demotion moved it to ~77th, because its 10 g saturated
+    fat places it behind every candidate carrying no such risk. Its rank was
+    never what this test is about -- the invariant is that *wherever* it
+    appears, it is not presented as a confirmed exclusion -- so asserting
+    over the full pool tests the real thing and stops the test breaking
+    every time ranking changes."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
     matches = [r for r in results if r.candidate_code == NUTELLA_600G_CODE]
     assert matches, "expected Nutella 600g in the diabetes/avoid-palm-oil candidate pool"
     rec = matches[0]
     assert rec.exclusion_unverified is True
     assert not any("confirmed absent" in reason for reason in rec.reasons)
+
+
+# ---- off-goal risk: warn and demote, never hide ----
+
+def test_off_goal_mask_matches_per_row_version(df):
+    """off_goal_risk_mask is vectorised because the per-row version calls
+    assess() once per candidate, far too slow across 17,000 rows. The two
+    decide ordering and labelling respectively, so a divergence would show a
+    warning on a product that was never demoted, or demote one silently."""
+    for goal in GOAL_CONFIG:
+        fast = off_goal_risk_mask(df, goal)
+        slow = df.apply(lambda r: bool(off_goal_warnings(r, goal)), axis=1)
+        assert int((fast != slow).sum()) == 0, f"{goal} diverged"
+
+
+def test_high_other_nutrient_is_reported_not_hidden(df):
+    """Scanning for one goal must not silently hand back something bad on
+    another. The user chose to be warned rather than have these filtered,
+    so the product stays in the results and states the risk."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
+    flagged = [r for r in results if r.has_off_goal_risk]
+    assert flagged, "no candidate carried an off-goal risk -- check the fixture"
+    for rec in flagged:
+        assert any(reason.startswith("WARNING") for reason in rec.reasons)
+
+
+def test_off_goal_risks_are_ranked_last(df):
+    """The ordering the user asked for: good to bad, with the risky ones at
+    the end. Every clean candidate must precede every flagged one."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
+    flags = [r.has_off_goal_risk for r in results]
+    assert sorted(flags) == flags, "a flagged candidate outranks a clean one"
+
+
+def test_demotion_preserves_health_order_within_each_group(df):
+    """Demotion must not reorder on anything but the risk flag. Inside both
+    the clean and the flagged group, the goal's driver must still ascend --
+    otherwise health has stopped being the ranking term."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
+    for flagged in (False, True):
+        values = [r.candidate_value for r in results
+                  if r.has_off_goal_risk is flagged and r.candidate_value is not None]
+        assert values == sorted(values)
+
+
+def test_no_ingredient_filter_never_reaches_the_user(df):
+    """The sentinel for 'no ingredient named' used to be printed verbatim,
+    producing "Does not contain '<NUL>none<NUL>'" on screen."""
+    results = recommend(df, NUTELLA_CODE, NO_INGREDIENT_FILTER, "diabetes", top_n=5)
+    assert results
+    for rec in results:
+        for reason in rec.reasons:
+            assert chr(0) not in reason
+            assert NO_INGREDIENT_FILTER not in reason
+            assert "Does not contain" not in reason
+
+
+def test_naming_an_ingredient_still_reports_the_exclusion(df):
+    """The converse of the test above: suppressing the sentinel must not
+    suppress the real exclusion line."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=5)
+    assert results
+    assert any("palm oil" in reason
+               for rec in results for reason in rec.reasons)

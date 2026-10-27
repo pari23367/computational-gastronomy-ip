@@ -20,10 +20,11 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 
+from category_identity import same_kind_mask
 from data_quality import assess, rankable_mask
 from taste_similarity import break_ties, similarity
 
@@ -125,11 +126,24 @@ GOAL_CONFIG = {
 # added sugar), so this can't just be filtered out -- it has to be surfaced.
 SUSPECT_ZERO_FIELDS = {"sugars_100g", "sodium_100g", "salt_100g", "saturated-fat_100g"}
 
-# Accepted band for a candidate's energy density relative to the scanned
-# product, used by the comparability guard in recommend(). Unvalidated: the
-# bounds were chosen to keep genuine same-kind alternatives while excluding
-# obviously different foods, not derived from any source.
-ENERGY_COMPARABILITY = (0.5, 2.0)
+# Stands for "the user named no ingredient to avoid". Ranking still runs; the
+# exclusion filter simply passes everything. The NUL bytes guarantee it can
+# never collide with real ingredient text.
+#
+# It is a value, not a flag, because the exclusion filter takes a string --
+# but that made it previously leak into user-facing output as
+# "Does not contain '<NUL>none<NUL>'". _build_reasons() now checks for it, so
+# every caller must use THIS constant rather than inventing its own sentinel.
+NO_INGREDIENT_FILTER = "\x00no-ingredient-exclusion\x00"
+
+# Removed: ENERGY_COMPARABILITY = (0.5, 2.0), an energy-density band that
+# used to stand in for "same kind of food". It was built against raspberries
+# (31 kcal) filed under Vegetable oils, and it worked on that. It did not
+# work on the rest of the problem: scanning a 900 kcal oil, the band
+# accepted 450-1800 kcal, so 560 kcal potato chips and 600 kcal roasted
+# seaweed were served as alternatives to coconut oil. It also could not see
+# the 32% of the oils category with no energy value at all. Replaced by the
+# two checks in category_identity.py.
 
 
 def traffic_light(goal: str, value: Optional[float]) -> str:
@@ -163,6 +177,18 @@ class Recommendation:
     # None means neither product had usable ingredient tags -- unknown, not
     # dissimilar. Used only to order health-equivalent candidates.
     taste_similarity: Optional[float] = None
+    # Nutrients outside the stated goal on which this candidate lands in the
+    # 'high' band. Each entry is {goal, field, label, value}. See
+    # off_goal_warnings() for why these are surfaced rather than filtered.
+    off_goal_risks: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def has_off_goal_risk(self) -> bool:
+        """True when this candidate is good for the goal the user asked about
+        but lands in the 'high' band for a different one. Such candidates are
+        shown last and carry a warning rather than being hidden -- see
+        off_goal_warnings()."""
+        return bool(self.off_goal_risks)
 
     @property
     def needs_verification(self) -> bool:
@@ -264,6 +290,71 @@ def same_category_mask(df: pd.DataFrame, original_cats) -> pd.Series:
     )
 
 
+def off_goal_warnings(row, goal: str) -> list[dict[str, Any]]:
+    """Nutrients outside the stated goal on which this product is 'high'.
+
+    Why this exists. Ranking is driven by one nutrient per goal, which is
+    what makes a verdict a deterministic function of the goal (vision.md
+    §5). But it means a product can be offered as "better" while being bad
+    in a way the user was not asking about: scanning coconut oil for
+    hypertension returned another coconut oil with 85.7 g saturated fat,
+    correctly, because hypertension ranks on sodium and never looks at fat.
+
+    The verdict is not wrong -- it is answering the question it was asked --
+    so this does not change the verdict. It records what the goal's own
+    driver cannot see, so the caller can show it and rank it last. Nothing
+    is hidden: the product is still offered, with its risk stated.
+    """
+    quality = assess(row)
+    risks = []
+    for other_goal, cfg in GOAL_CONFIG.items():
+        if other_goal == goal:
+            continue
+        field_name = cfg["driver_field"]
+        value = row.get(field_name)
+        if value is None or pd.isna(value):
+            # Never recorded. Reported as missing elsewhere in the response;
+            # silence here rather than inventing a risk from an empty field.
+            continue
+        if not quality.is_rankable(field_name):
+            # Recorded, but the record contradicts itself -- 27 butters claim
+            # 82 g fat and 0 g saturated fat. Reading that 0 as "low" is how
+            # a corrupt record turns into a clean bill of health, so it is
+            # reported as unverifiable instead of either safe or high.
+            risks.append({"goal": other_goal, "field": field_name,
+                          "label": cfg["driver_label"], "value": float(value),
+                          "kind": "unverifiable"})
+        elif traffic_light(other_goal, float(value)) == "high":
+            risks.append({"goal": other_goal, "field": field_name,
+                          "label": cfg["driver_label"], "value": float(value),
+                          "kind": "high"})
+    return risks
+
+
+def off_goal_risk_mask(pool: pd.DataFrame, goal: str) -> pd.Series:
+    """Vectorised `off_goal_warnings(...) != []`, for ordering the pool.
+
+    Exists only for speed: the per-row version calls assess() once per
+    product, which is far too slow across 17,000 candidates. The two must
+    agree, and test_off_goal_mask_matches_per_row_version pins that.
+    """
+    if not len(pool):
+        return pd.Series(dtype=bool, index=pool.index)
+
+    risky = pd.Series(False, index=pool.index)
+    for other_goal, cfg in GOAL_CONFIG.items():
+        if other_goal == goal:
+            continue
+        field_name = cfg["driver_field"]
+        if field_name not in pool.columns:
+            continue
+        values = pd.to_numeric(pool[field_name], errors="coerce")
+        present = values.notna()
+        trustworthy = rankable_mask(pool, field_name)
+        risky |= present & (~trustworthy | (values >= cfg["high"]))
+    return risky
+
+
 def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str,
                     orig_val: Optional[float], cand_val: Optional[float], pct: Optional[float],
                     needs_verification: bool, still_high: bool, exclusion_unverified: bool,
@@ -274,7 +365,11 @@ def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str
     elsewhere in the report. The daily-budget line is what makes this
     goal-specific rather than a generic "amount is high/low" label -- see
     GOAL_CONFIG's provenance note for where daily_budget_g comes from."""
-    if exclusion_unverified:
+    if avoid_ingredient == NO_INGREDIENT_FILTER:
+        # No ingredient was named, so there is nothing to report about one.
+        # Saying anything here would mean showing the sentinel to a user.
+        reasons = []
+    elif exclusion_unverified:
         reasons = [f"CAVEAT: '{avoid_ingredient}' not found as an English-language substring in "
                    f"ingredients_text, but this text looks non-Latin-script -- the exclusion check is "
                    f"English-only and may miss the ingredient under its name in another language"]
@@ -300,7 +395,15 @@ def _build_reasons(candidate_name: str, avoid_ingredient: str, driver_label: str
 
 
 def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal: str,
-              top_n: int = 3, use_taste_tiebreak: bool = True) -> list[Recommendation]:
+              top_n: int = 3, use_taste_tiebreak: bool = True,
+              category_label: Optional[str] = None) -> list[Recommendation]:
+    """Rank alternatives to `original_code` for `goal`.
+
+    `category_label` is the human category name the candidates were loaded
+    from ("Vegetable oils"). It is what the identity gate resolves against
+    in the taxonomy; without it that gate is skipped and only the
+    composition check applies, so callers should pass it.
+    """
     if goal not in GOAL_CONFIG:
         raise ValueError(f"Unknown goal '{goal}'. Supported: {list(GOAL_CONFIG)}")
     cfg = GOAL_CONFIG[goal]
@@ -332,22 +435,24 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
         pool = pool[[d[0] for d in decided]]
     pool = pool[pool[driver].notna()]
 
-    # Comparability guard. This is a HEURISTIC, deliberately separate from the
-    # physics-based checks in data_quality.py, and it is not validated.
-    # Reason it exists: OFF files "Sardines with lemon in olive oil" and even
-    # "RASPBERRIES" under Vegetable oils, because they contain or relate to
-    # oil. Their nutrient data is perfectly valid -- raspberries really do
-    # have 0 g saturated fat -- so no plausibility rule can reject them. But
-    # 31 kcal/100g is not a substitute for a 900 kcal/100g cooking oil.
-    # Energy density is used as a rough proxy for "same kind of food".
-    # Products missing energy are kept rather than dropped, since absence of
-    # evidence is not evidence of mismatch.
-    orig_energy = original.get("energy-kcal_100g")
-    if len(pool) and pd.notna(orig_energy) and orig_energy > 0:
-        cand_energy = pool["energy-kcal_100g"]
-        ratio = cand_energy / orig_energy
-        pool = pool[cand_energy.isna() | ratio.between(ENERGY_COMPARABILITY[0],
-                                                       ENERGY_COMPARABILITY[1])]
+    # Same-kind guard. A HEURISTIC, deliberately separate from the
+    # physics-based checks in data_quality.py, and not validated.
+    #
+    # Reason it exists: `categories_en` is a bag of associations, not an
+    # identity. OFF files raspberries, sardines in olive oil, potato chips,
+    # veggie straws, almond butter and roasted seaweed under "Vegetable
+    # oils", because each contains or is made with oil. Their nutrient data
+    # is perfectly valid -- raspberries really do have 0 g saturated fat --
+    # so no plausibility rule can reject them.
+    #
+    # This replaces an energy-density ratio that only caught the low-energy
+    # cases. Scanning a 900 kcal oil, it accepted 450-1800 kcal, which is
+    # most of the snack aisle: 560 kcal potato chips and 600 kcal seaweed
+    # both passed it and were served as alternatives to coconut oil. See
+    # category_identity.py for the two checks that replace it, and why
+    # neither alone was enough.
+    if len(pool) and category_label:
+        pool = pool[same_kind_mask(pool, original, category_label)]
 
     # A product may only be ranked on a nutrient we can actually trust.
     # Without this, a placeholder 0 sorts to the top and wins -- the coconut
@@ -375,6 +480,20 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
         head = head.assign(_taste_rank=head["code"].map(rank)).sort_values("_taste_rank")
         pool = pd.concat([head.drop(columns="_taste_rank"), pool.iloc[len(head):]])
 
+    # Demote, do not drop. A candidate that is excellent for the stated goal
+    # but 'high' on a nutrient the goal never looks at still answers the
+    # question that was asked, so it stays in the results -- but it goes
+    # after every candidate carrying no such risk, and it is labelled.
+    #
+    # This runs last, after the taste tie-break, on purpose: the tie-break
+    # reorders health-equivalent candidates freely, so applying the demotion
+    # before it would let a flagged product be promoted back above a clean
+    # one on flavour. As a stable partition of an already-ordered pool it
+    # changes nothing within either group.
+    if len(pool):
+        flagged = off_goal_risk_mask(pool, goal)
+        pool = pd.concat([pool[~flagged], pool[flagged]])
+
     orig_val = original[driver]
     results = []
     for _, row in pool.head(top_n).iterrows():
@@ -396,11 +515,27 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
             rec.reasons.append(
                 f"Shares {rec.taste_similarity:.0%} of its ingredients with the original "
                 f"(used only to choose between equally healthy options)")
+        rec.off_goal_risks = off_goal_warnings(row, goal)
+        for risk in rec.off_goal_risks:
+            if risk["kind"] == "high":
+                rec.reasons.append(
+                    f"WARNING: good for {goal}, but high in {risk['label']} "
+                    f"({risk['value']:g}g per 100g) -- that matters for "
+                    f"{risk['goal']}, which is not the goal you selected. "
+                    f"Shown below alternatives without this problem.")
+            else:
+                rec.reasons.append(
+                    f"WARNING: this product's {risk['label']} "
+                    f"({risk['value']:g}g per 100g) contradicts its other "
+                    f"values, so it cannot be checked for {risk['goal']}. "
+                    f"Not evidence that it is safe on that nutrient. Shown "
+                    f"below alternatives without this problem.")
         results.append(rec)
     return results
 
 
-def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal: str) -> None:
+def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingredient: str,
+                                goal: str, category_label: Optional[str] = None) -> None:
     original = df[df["code"] == original_code].iloc[0]
     cfg = GOAL_CONFIG[goal]
     driver = cfg["driver_field"]
@@ -414,7 +549,8 @@ def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingr
     print(f"Goal: {goal}  |  Avoid: '{avoid_ingredient}'")
     print()
 
-    results = recommend(df, original_code, avoid_ingredient, goal)
+    results = recommend(df, original_code, avoid_ingredient, goal,
+                        category_label=category_label)
     if not results:
         print(f"  No candidates found in the same category that both exclude "
               f"'{avoid_ingredient}' and have a non-null {driver}.")

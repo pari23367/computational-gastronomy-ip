@@ -37,17 +37,18 @@ from pathlib import Path
 
 import pandas as pd
 
+from category_identity import same_kind_mask
 from data_quality import rankable_mask
-from recommend import (CATEGORY_DIR, GOAL_CONFIG, ENERGY_COMPARABILITY,
+from recommend import (CATEGORY_DIR, GOAL_CONFIG, NO_INGREDIENT_FILTER,
                        load_category, recommend, traffic_light)
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "evaluation"
-# A sentinel that matches no real ingredient: 6a measures the health ranking,
-# so no ingredient exclusion is applied.
-NO_EXCLUSION = "\x00no-ingredient-exclusion\x00"
+# 6a measures the health ranking, so no ingredient exclusion is applied.
+# Shared with the recommender so the two cannot drift apart.
+NO_EXCLUSION = NO_INGREDIENT_FILTER
 
 
 def satisfies(goal: str, value) -> bool:
@@ -85,7 +86,8 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
     rows, no_alternative = [], 0
     for code in chosen:
         try:
-            results = recommend(df, code, NO_EXCLUSION, goal, top_n=1)
+            results = recommend(df, code, NO_EXCLUSION, goal, top_n=1,
+                                category_label=category)
         except ValueError:
             continue
         orig_value = eligible.loc[eligible["code"].astype(str) == code, driver].iloc[0]
@@ -99,7 +101,7 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
 
         # The naive arm draws from the same eligible pool the system ranked,
         # so the only difference between arms is the choice rule.
-        pool = _eligible_pool(df, code, goal, driver)
+        pool = _eligible_pool(df, code, goal, driver, category)
         naive_value = None
         if pool:
             naive_value = float(rng.choice(pool))
@@ -124,19 +126,21 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
     }
 
 
-def _eligible_pool(df: pd.DataFrame, code: str, goal: str, driver: str) -> list[float]:
+def _eligible_pool(df: pd.DataFrame, code: str, goal: str, driver: str,
+                   category: str) -> list[float]:
     """Candidates the system itself would consider, for the naive arm: same
-    category, trustworthy driver, and inside the comparability band."""
+    category, trustworthy driver, and passing the same-kind guard.
+
+    This has to track recommend()'s pool exactly. If the naive arm drew from
+    a wider pool than the system ranks, the comparison would no longer
+    isolate what the ranking contributes -- it would also be measuring the
+    difference between the two pools."""
     pool = df[df["code"].astype(str) != code]
     pool = pool[pool[driver].notna()]
     if pool.empty:
         return []
     orig_row = df[df["code"].astype(str) == code].iloc[0]
-    orig_energy = orig_row.get("energy-kcal_100g")
-    if pd.notna(orig_energy) and orig_energy > 0:
-        ratio = pool["energy-kcal_100g"] / orig_energy
-        pool = pool[pool["energy-kcal_100g"].isna() |
-                    ratio.between(*ENERGY_COMPARABILITY)]
+    pool = pool[same_kind_mask(pool, orig_row, category)]
     if pool.empty:
         return []
     pool = pool[rankable_mask(pool, driver)]

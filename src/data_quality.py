@@ -31,7 +31,8 @@ ENERGY_PER_GRAM = {"saturated-fat_100g": 9.0, "sugars_100g": 4.0, "proteins_100g
 # kcal/100g is pure fat, the most energy-dense food there is.
 PLAUSIBLE_MAX = {
     "sugars_100g": 100.0, "salt_100g": 100.0, "sodium_100g": 100.0,
-    "saturated-fat_100g": 100.0, "proteins_100g": 100.0, "energy-kcal_100g": 900.0,
+    "saturated-fat_100g": 100.0, "fat_100g": 100.0, "proteins_100g": 100.0,
+    "energy-kcal_100g": 900.0,
 }
 
 # Below this, stated energy is too small to prove any macronutrient must be
@@ -42,6 +43,16 @@ ENERGY_IMPLIES_MACROS_KCAL = 50.0
 # (rounding, differing factors). Only a clear overshoot is a contradiction.
 ENERGY_OVERSHOOT_TOLERANCE = 1.3
 ENERGY_OVERSHOOT_FLOOR_KCAL = 20.0
+
+# Saturated fat is a component of total fat, so it cannot exceed it. The
+# allowance absorbs the rounding that makes a 0.1 g overshoot meaningless.
+SATURATED_FAT_TOLERANCE_G = 0.5
+
+# Above this much total fat, an exact 0 g saturated fat is not credible --
+# every natural fat carries some. Below it, a true 0 is plausible, so the
+# rule stays silent rather than guessing. 20 g/100 g sits well above any
+# ordinary low-fat product and well below butter (82 g) or oil (100 g).
+FAT_IMPLIES_SATURATED_FAT_G = 20.0
 
 MACRO_FIELDS = tuple(ENERGY_PER_GRAM)
 
@@ -148,6 +159,28 @@ def assess(row) -> RecordQuality:
                 if fields[f] is Verdict.OK:
                     fields[f] = Verdict.IMPLAUSIBLE
 
+    # Rule 5 -- saturated fat is part of total fat, so it can neither exceed
+    # total fat nor be exactly zero in a substantially fatty product. This
+    # rule only became checkable once build_category.py started pulling
+    # fat_100g; before that the pipeline had no total-fat figure to compare
+    # against. It catches what the energy rules cannot: 27 butters record
+    # 82 g fat alongside 0 g saturated fat, which is impossible for butter
+    # but contradicts no energy total, since the fat still accounts for the
+    # calories. Those records would otherwise sort straight to the top of a
+    # cardiovascular ranking and, being "low" saturated fat, would not even
+    # raise an off-goal warning.
+    fat, saturated = values.get("fat_100g"), values.get("saturated-fat_100g")
+    if fat is not None and saturated is not None:
+        if saturated > fat + SATURATED_FAT_TOLERANCE_G:
+            flags.append("saturated_fat_exceeds_total_fat")
+            for f in ("fat_100g", "saturated-fat_100g"):
+                if fields[f] is Verdict.OK:
+                    fields[f] = Verdict.IMPLAUSIBLE
+        elif fat >= FAT_IMPLIES_SATURATED_FAT_G and saturated == 0:
+            flags.append("fat_without_saturated_fat")
+            if fields["saturated-fat_100g"] is Verdict.OK:
+                fields["saturated-fat_100g"] = Verdict.SUSPICIOUS_ZERO
+
     return RecordQuality(fields, flags)
 
 
@@ -202,6 +235,17 @@ def rankable_mask(df: pd.DataFrame, field: str) -> pd.Series:
         tol = pd.concat([salt.abs(), expected.abs()], axis=1).max(axis=1) * 0.5
         tol = tol.clip(lower=1.0)
         ok &= ~(both & ((expected - salt).abs() > tol))
+
+    # Rule 5, mirroring assess(). Saturated fat exceeding total fat
+    # discredits both figures; a substantially fatty product reporting
+    # exactly 0 g saturated fat discredits only the saturated-fat figure.
+    if field in ("fat_100g", "saturated-fat_100g"):
+        fat, saturated = num["fat_100g"], num["saturated-fat_100g"]
+        both_fats = fat.notna() & saturated.notna()
+        ok &= ~(both_fats & (saturated > fat + SATURATED_FAT_TOLERANCE_G))
+        if field == "saturated-fat_100g":
+            ok &= ~(both_fats & (saturated <= fat + SATURATED_FAT_TOLERANCE_G)
+                    & (fat >= FAT_IMPLIES_SATURATED_FAT_G) & (saturated == 0))
 
     return ok.fillna(False)
 
