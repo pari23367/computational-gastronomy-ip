@@ -11,6 +11,7 @@ this key. See README "Phase 1: the parser" for the full note.
 Usage:
     python src/parse_ingredients.py
 """
+import argparse
 import json
 import os
 import time
@@ -24,6 +25,12 @@ from schema import ParsedIngredientList
 
 load_dotenv()
 
+# Model and output path are overridable so the same benchmark can be run
+# against a weaker model without clobbering the published result.
+# RESEARCH_REPORT §5.2 records that schema-locking beat free-form by only
+# 1-4 items out of 166 on one run of one model, and says a weaker model
+# would be a fairer test -- gpt-oss-20b is the same family as the default
+# at a sixth the size, which isolates capability from family differences.
 MODEL = "openai/gpt-oss-120b"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 GROUND_TRUTH_PATH = PROJECT_ROOT / "data" / "ground_truth" / "chocolate_spreads_ground_truth.json"
@@ -71,12 +78,13 @@ def build_client():
     return instructor.from_groq(Groq(api_key=api_key), mode=instructor.Mode.MD_JSON)
 
 
-def parse_one(client, code: str, raw_text: str) -> ParsedIngredientList:
+def parse_one(client, code: str, raw_text: str,
+              model: str = MODEL) -> ParsedIngredientList:
     # max_tokens is generous on purpose: gpt-oss-120b spends tokens on a
     # hidden reasoning trace before the final structured answer, and a tight
     # budget silently truncates to an empty response rather than erroring.
     return client.chat.completions.create(
-        model=MODEL,
+        model=model,
         response_model=ParsedIngredientList,
         max_tokens=4000,
         max_retries=3,
@@ -88,8 +96,15 @@ def parse_one(client, code: str, raw_text: str) -> ParsedIngredientList:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=MODEL, help=f"default: {MODEL}")
+    ap.add_argument("--out", type=Path, default=OUTPUT_PATH,
+                    help=f"default: {OUTPUT_PATH.name}")
+    args = ap.parse_args()
+
     records = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
     client = build_client()
+    print(f"model: {args.model}  ->  {args.out}")
 
     results = []
     for i, record in enumerate(records, start=1):
@@ -97,7 +112,7 @@ def main():
         raw_text = record["raw_text"]
         print(f"[{i}/{len(records)}] Parsing {code}...")
         try:
-            parsed = parse_one(client, code, raw_text)
+            parsed = parse_one(client, code, raw_text, model=args.model)
             results.append({
                 "code": code, "raw_text": raw_text,
                 "parser_output": parsed.model_dump(), "error": None,

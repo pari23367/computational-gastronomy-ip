@@ -16,9 +16,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from recommend import (  # noqa: E402
-    DATA_PATH, GOAL_CONFIG, NO_INGREDIENT_FILTER, excludes_ingredient,
-    looks_non_latin_script, off_goal_risk_mask, off_goal_warnings, recommend,
-    traffic_light,
+    DATA_PATH, GOAL_CONFIG, NO_INGREDIENT_FILTER, Recommendation,
+    excludes_ingredient, looks_non_latin_script, off_goal_risk_mask,
+    off_goal_warnings, recommend, traffic_light, unverified_zero_mask,
 )
 
 NUTELLA_CODE = "3017620425035"  # French ingredients: sucre, huile de palme, noisettes, lait, soja
@@ -91,10 +91,27 @@ def test_every_recommendation_has_reasons(df):
 
 
 def test_needs_verification_flags_exact_zero_on_suspect_fields():
-    results = recommend(pd.read_parquet(DATA_PATH), NUTELLA_CODE, "palm oil", "diabetes", top_n=10)
+    # The whole pool, because these are now demoted out of the top 10 rather
+    # than merely labelled -- see test_unverified_zeros_are_ranked_last.
+    df_all = pd.read_parquet(DATA_PATH)
+    results = recommend(df_all, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df_all))
     zero_sugar_results = [r for r in results if r.candidate_value == 0.0]
     assert zero_sugar_results, "expected at least one exact-zero sugar candidate in this known dataset"
     assert all(r.needs_verification for r in zero_sugar_results)
+
+
+def test_needs_verification_also_flags_values_below_label_precision():
+    """Exactly 0.0 was too narrow a test. A hazelnut cocoa spread recording
+    5e-05 g sugar and a dipping sauce at 3e-10 g sodium are the same failure
+    wearing a different number, and they outranked everything."""
+    rec = Recommendation(
+        original_code="x", original_name="x", original_value=50.0,
+        candidate_code="y", candidate_name="y", candidate_value=5e-05,
+        goal="diabetes", driver_field="sugars_100g", improvement_pct=99.9,
+        avoid_ingredient="")
+    assert rec.needs_verification
+    rec.candidate_value = 0.5
+    assert not rec.needs_verification
 
 
 def test_still_high_flags_candidates_at_or_above_high_threshold(df):
@@ -155,23 +172,42 @@ def test_high_other_nutrient_is_reported_not_hidden(df):
         assert any(reason.startswith("WARNING") for reason in rec.reasons)
 
 
+def _tier(rec) -> int:
+    """The demotion tier recommend() sorts on: 0 clean, 1 off-goal risk,
+    2 untrustworthy driver value, 3 both."""
+    return rec.needs_verification * 2 + rec.has_off_goal_risk
+
+
 def test_off_goal_risks_are_ranked_last(df):
-    """The ordering the user asked for: good to bad, with the risky ones at
-    the end. Every clean candidate must precede every flagged one."""
+    """Good to bad, with the problems at the end. No candidate may outrank
+    one in a better tier."""
     results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
-    flags = [r.has_off_goal_risk for r in results]
-    assert sorted(flags) == flags, "a flagged candidate outranks a clean one"
+    tiers = [_tier(r) for r in results]
+    assert sorted(tiers) == tiers, "a demoted candidate outranks a cleaner one"
+
+
+def test_unverified_zeros_rank_below_off_goal_risks(df):
+    """The ordering is deliberate. A product that is definitely low in sugar
+    but high in saturated fat answers "lower my sugar" better than one whose
+    sugar figure may be a blank field stored as 0."""
+    results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
+    first_unverified = next((i for i, r in enumerate(results)
+                             if r.needs_verification and not r.has_off_goal_risk), None)
+    last_off_goal = max((i for i, r in enumerate(results)
+                         if r.has_off_goal_risk and not r.needs_verification), default=None)
+    if first_unverified is not None and last_off_goal is not None:
+        assert last_off_goal < first_unverified
 
 
 def test_demotion_preserves_health_order_within_each_group(df):
-    """Demotion must not reorder on anything but the risk flag. Inside both
-    the clean and the flagged group, the goal's driver must still ascend --
-    otherwise health has stopped being the ranking term."""
+    """Demotion must not reorder on anything but the tier. Inside every
+    tier the goal's driver must still ascend, or health has stopped being
+    the ranking term."""
     results = recommend(df, NUTELLA_CODE, "palm oil", "diabetes", top_n=len(df))
-    for flagged in (False, True):
+    for tier in range(4):
         values = [r.candidate_value for r in results
-                  if r.has_off_goal_risk is flagged and r.candidate_value is not None]
-        assert values == sorted(values)
+                  if _tier(r) == tier and r.candidate_value is not None]
+        assert values == sorted(values), f"tier {tier} is not health-ordered"
 
 
 def test_no_ingredient_filter_never_reaches_the_user(df):

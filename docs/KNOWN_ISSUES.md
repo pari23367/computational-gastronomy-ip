@@ -173,12 +173,20 @@ Spanish only.
 
 ## Application
 
-### 10. Only 5 categories are built — **open**
+### 10. Only 15 categories are built — **open**
 
-Scanning anything outside chocolate spreads, vegetable oils, breakfast
-cereals, butters or yogurts yields no candidates. The UI explains this rather
-than returning unrelated products. Adding a category is one
-`build_category.py` run.
+Expanded from 5 on 2026-10-28: added cheeses, breads, sauces, chocolates,
+biscuits and crackers, juices and nectars, sodas, crisps, ice creams, milks.
+476,193 products, 71 MB. Scanning outside them yields no candidates, and the
+UI explains that rather than returning unrelated products.
+
+Adding more is one `build_category.py` run, but note two limits. Per-category
+files duplicate products — a yogurt is also in "Fermented milk products" and
+"Dairies" — so size grows faster than coverage; beyond ~50 categories the
+storage should become one deduplicated file plus a category index. And
+picking categories by product count is wrong: the largest are "Plant-based
+foods" (364,668 usable) and "Snacks" (195,954), which are not substitution
+sets. You do not replace a chocolate bar with a crisp.
 
 ### 11. No camera scanning — **open**
 
@@ -233,6 +241,21 @@ driver (`test_demotion_preserves_health_order_within_each_group`).
 The honest limitation: "high" here uses the *other* goal's threshold, which
 carries all the per-100 g modelling caveats in item 15, applied to a user
 who did not select that goal.
+
+### 17. Per-100 g thresholds applied to drinks — **open, must be disclosed**
+
+Sodas and juices, added 2026-10-28, are the first liquids in the dataset.
+Every threshold here is per 100 **g**, and for a drink the figure is per
+100 **ml**. A cola at ~10.6 g sugar/100 ml lands in the "medium" band under
+cutoffs derived for solid food, and a 330 ml can is 3.3 servings of that.
+
+Ranking is unaffected — lowest sugar still wins, and the comparison is
+drink-to-drink. What is affected is the traffic-light label, which means
+something different for a drink than for a spread. The per-serving figures
+added on 2026-10-27 partly offset this where OFF records a serving size,
+which for sodas it does for a minority of products.
+
+This is the same modelling limitation as item 15, made sharper by liquids.
 
 ### 15. Thresholds are a modelling choice — **open, must be disclosed**
 

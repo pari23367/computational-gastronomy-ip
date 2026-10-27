@@ -126,6 +126,21 @@ GOAL_CONFIG = {
 # added sugar), so this can't just be filtered out -- it has to be surfaced.
 SUSPECT_ZERO_FIELDS = {"sugars_100g", "sodium_100g", "salt_100g", "saturated-fat_100g"}
 
+# Below this many grams per 100 g, a driver value is treated the same as an
+# exact zero: not a measurement.
+#
+# Exactly 0.0 was the original test, and it was too narrow. Real examples
+# that slipped through it: a hazelnut cocoa spread recording 5e-05 g sugar,
+# a dipping sauce at 3e-10 g sodium, a cheese at 6e-08 g. A nutrition label
+# states values to about 0.01 g, and even a per-serving conversion cannot
+# turn that into a tenth of a nanogram -- those are unit errors or blank
+# fields, and they sort to the top exactly like a placeholder zero.
+#
+# 0.001 g/100 g = 1 mg/100 g, below anything a label reports. It covers
+# 2,897 of 1,316,188 driver values across the 15 categories (0.22%), on top
+# of the 11.9% that are exactly zero.
+NEGLIGIBLE_DRIVER_G = 0.001
+
 # Stands for "the user named no ingredient to avoid". Ranking still runs; the
 # exclusion filter simply passes everything. The NUL bytes guarantee it can
 # never collide with real ingredient text.
@@ -196,7 +211,10 @@ class Recommendation:
         zero -- could be a real trace-free product, could be missing data
         stored as 0. Don't trust this recommendation without checking
         ingredients_text by hand."""
-        return self.driver_field in SUSPECT_ZERO_FIELDS and self.candidate_value == 0.0
+        return (self.driver_field in SUSPECT_ZERO_FIELDS
+                and self.candidate_value is not None
+                and not pd.isna(self.candidate_value)
+                and self.candidate_value < NEGLIGIBLE_DRIVER_G)
 
     @property
     def still_high(self) -> bool:
@@ -329,6 +347,33 @@ def off_goal_warnings(row, goal: str) -> list[dict[str, Any]]:
                           "label": cfg["driver_label"], "value": float(value),
                           "kind": "high"})
     return risks
+
+
+def unverified_zero_mask(pool: pd.DataFrame, driver: str) -> pd.Series:
+    """Rows whose driver value is an exact 0 that nothing corroborates.
+
+    An exact 0.0 on a nutrient that is almost never truly zero is a known
+    OFF failure mode: a contributor leaves the field blank and it is stored
+    as 0. Since ranking sorts ascending, those rows win.
+
+    The caveat for this has existed since the recommender was written, but
+    it only ever *labelled* the product -- it still came first. Expanding
+    from 5 categories to 15 showed what that costs: **38 of 45 top
+    recommendations were an unverified exact zero**, including mustard,
+    bread and cheese all claiming 0 g sodium. The caveat was being attached
+    to the one product the user was most likely to act on.
+
+    So these are now demoted, not just labelled. They are not dropped,
+    because genuinely trace-free products exist -- a sugar-free soda really
+    does have 0 g sugar -- and filtering would remove real answers along
+    with the placeholders.
+    """
+    if not len(pool) or driver not in pool.columns:
+        return pd.Series(False, index=pool.index)
+    if driver not in SUSPECT_ZERO_FIELDS:
+        return pd.Series(False, index=pool.index)
+    values = pd.to_numeric(pool[driver], errors="coerce")
+    return (values < NEGLIGIBLE_DRIVER_G).fillna(False)
 
 
 def off_goal_risk_mask(pool: pd.DataFrame, goal: str) -> pd.Series:
@@ -508,9 +553,24 @@ def recommend_detailed(df: pd.DataFrame, original_code: str, avoid_ingredient: s
     # changes nothing within either group.
     demoted = pool.iloc[0:0]
     if len(pool):
-        flagged = off_goal_risk_mask(pool, goal)
-        demoted = pool[flagged]
-        pool = pd.concat([pool[~flagged], demoted])
+        risky = off_goal_risk_mask(pool, goal)
+        unverified = unverified_zero_mask(pool, driver)
+        # Two demotion reasons, ordered by how much each undermines the
+        # recommendation itself:
+        #   0  nothing wrong
+        #   1  risky on a nutrient outside the goal -- the ranked value is
+        #      still trustworthy, so it genuinely answers what was asked
+        #   2  the ranked value is an unverified zero -- we cannot say it
+        #      answers the question at all
+        #   3  both
+        # An untrustworthy driver is placed below a known off-goal risk on
+        # purpose: a product that is definitely low in sugar but high in
+        # saturated fat is a better answer to "lower my sugar" than one
+        # whose sugar figure may be a blank field stored as 0.
+        tier = unverified.astype(int) * 2 + risky.astype(int)
+        pool = pool.assign(_tier=tier).sort_values("_tier", kind="stable")
+        demoted = pool[pool["_tier"] > 0].drop(columns="_tier")
+        pool = pool.drop(columns="_tier")
 
     orig_val = original[driver]
 
@@ -569,6 +629,11 @@ def _demotion_summary(demoted: pd.DataFrame, shown: list[Recommendation], goal: 
         return {"total": 0, "reasons": {}, "examples": []}
 
     reasons: dict[str, int] = {}
+    driver = GOAL_CONFIG[goal]["driver_field"]
+    label = GOAL_CONFIG[goal]["driver_label"]
+    zeros = int(unverified_zero_mask(demoted, driver).sum())
+    if zeros:
+        reasons[f"{label} recorded as an unverified 0"] = zeros
     for _, row in demoted.iterrows():
         for risk in off_goal_warnings(row, goal):
             key = (f"high in {risk['label']}" if risk["kind"] == "high"
@@ -577,7 +642,8 @@ def _demotion_summary(demoted: pd.DataFrame, shown: list[Recommendation], goal: 
 
     # Examples are only worth carrying when none of the demoted candidates
     # made the visible list anyway.
-    already_visible = any(r.has_off_goal_risk for r in shown)
+    already_visible = any(r.has_off_goal_risk or r.needs_verification
+                          for r in shown)
     examples = ([] if already_visible
                 else [build(row) for _, row in demoted.head(3).iterrows()])
     return {"total": int(len(demoted)),

@@ -157,12 +157,28 @@ def main():
     ap.add_argument("--sample", type=int, default=120,
                     help="scanned products per category x goal")
     ap.add_argument("--seed", type=int, default=7, help="for reproducibility")
+    ap.add_argument("--categories", nargs="*", metavar="NAME",
+                    help="categories to evaluate; default is every built "
+                         "category. Pass an explicit list to reproduce an "
+                         "earlier run after new categories were added.")
     args = ap.parse_args()
 
-    categories = sorted(p.stem.replace("_", " ").capitalize()
-                        for p in CATEGORY_DIR.glob("*.parquet"))
-    if not categories:
+    # Which categories a 6a result covers used to depend on whatever
+    # happened to be in data/categories/ at the time, so building a new
+    # category silently changed what "the 6a result" meant. The scope is now
+    # chosen explicitly where it matters and recorded in the output either
+    # way, so a published figure always says what it was measured over.
+    available = sorted(p.stem.replace("_", " ").capitalize()
+                       for p in CATEGORY_DIR.glob("*.parquet"))
+    if not available:
         sys.exit("No category files. Run src/build_category.py first.")
+    if args.categories:
+        categories = [c.capitalize() if c.islower() else c for c in args.categories]
+        missing = [c for c in categories if c not in available]
+        if missing:
+            sys.exit(f"Not built: {missing}. Available: {available}")
+    else:
+        categories = available
 
     rng = random.Random(args.seed)
     results = []
@@ -173,7 +189,10 @@ def main():
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     payload = {"run_date": date.today().isoformat(), "seed": args.seed,
-               "sample_per_cell": args.sample, "results": results}
+               "sample_per_cell": args.sample,
+               "categories_evaluated": categories,
+               "categories_available": available,
+               "results": results}
     out = OUT_DIR / "evaluation_6a.json"
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 

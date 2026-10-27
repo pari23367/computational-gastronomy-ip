@@ -51,7 +51,7 @@ Evidence levels are kept distinct deliberately.
 ## Tests
 
 ```
-pytest tests/ -q     ->  116 passed
+pytest tests/ -q     ->  118 passed
 ```
 
 Recommender 22 · data quality 24 · category identity 28 · taste tie-break 16
@@ -70,7 +70,7 @@ python src/sensitivity_6b.py                    # what 6b rests on (§5.3)
 
 ## Headline results
 
-- **Data quality:** 1,054 of 97,511 products flagged (1.1%). The coconut-oil
+- **Data quality:** 5,310 of 476,193 products flagged (1.1%). The coconut-oil
   failure is fixed and regression-tested.
 - **Same-kind guard:** snacks that OFF files under "Vegetable oils" (potato
   chips, veggie straws, roasted seaweed) can no longer be recommended as

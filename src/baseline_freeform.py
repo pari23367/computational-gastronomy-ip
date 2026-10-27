@@ -12,6 +12,7 @@ never-invent rules but no schema, which isolates what the schema adds.
 Usage:
     python src/baseline_freeform.py
 """
+import argparse
 import json
 import os
 import time
@@ -48,13 +49,13 @@ STRICT_PROMPT = (
 VARIANTS = {"naive": NAIVE_PROMPT, "strict": STRICT_PROMPT}
 
 
-def ask(client: Groq, prompt: str) -> str:
+def ask(client: Groq, prompt: str, model: str = MODEL) -> str:
     # Free-tier TPM limits (8000/min) are hit routinely by a reasoning model;
     # back off and retry rather than failing the whole run.
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             resp = client.chat.completions.create(
-                model=MODEL, max_tokens=4000,
+                model=model, max_tokens=4000,
                 messages=[{"role": "user", "content": prompt}],
             )
             return resp.choices[0].message.content or ""
@@ -66,11 +67,18 @@ def ask(client: Groq, prompt: str) -> str:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=MODEL, help=f"default: {MODEL}")
+    ap.add_argument("--out", type=Path, default=OUTPUT_PATH,
+                    help=f"default: {OUTPUT_PATH.name}")
+    args = ap.parse_args()
+
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         raise RuntimeError("GROQ_API_KEY not set -- check .env")
     client = Groq(api_key=api_key)
 
+    print(f"model: {args.model}  ->  {args.out}")
     records = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
     results = []
     for i, rec in enumerate(records, start=1):
@@ -79,14 +87,15 @@ def main():
         print(f"[{i}/{len(records)}] {code}")
         try:
             for name, template in VARIANTS.items():
-                row[name] = ask(client, template.format(raw=rec["raw_text"]))
+                row[name] = ask(client, template.format(raw=rec["raw_text"]),
+                               model=args.model)
                 time.sleep(REQUEST_DELAY_SECONDS)
         except Exception as e:
             print(f"  ERROR: {e}")
             row["error"] = str(e)
         results.append(row)
         # Written every record so a killed or rate-limited run keeps its progress.
-        OUTPUT_PATH.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+        args.out.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
 
     n_ok = sum(1 for r in results if r["error"] is None)
     print(f"\n{n_ok}/{len(results)} records completed -> {OUTPUT_PATH}")

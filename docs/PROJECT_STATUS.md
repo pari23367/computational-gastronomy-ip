@@ -64,8 +64,12 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
   records a serving size (9-42% of a category). Ranking stays on per-100 g;
   this is presentational, and it retires the "100 g of oil and 100 g of
   yogurt are not comparable" caveat from the displayed output.
-- **Five categories**: chocolate spreads, vegetable oils, breakfast cereals,
-  butters, yogurts — 97,511 products, 12.6 MB.
+- **Fifteen categories**: chocolate spreads, vegetable oils, breakfast
+  cereals, butters, yogurts, cheeses, breads, sauces, chocolates, biscuits
+  and crackers, juices and nectars, sodas, crisps, ice creams, milks —
+  476,193 products, 71 MB.
+- **Untrustworthy values are demoted, not just labelled.** A driver value
+  below 0.001 g/100g is treated as absent rather than as the best result.
 - **Data-quality warnings** surfaced in the UI rather than hidden.
 - **Flavour tie-breaking** among health-equivalent alternatives (Phase 3).
 - **Parser fallback** used only when a product has ingredient text but no
@@ -74,7 +78,7 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
 ## Test results (actually run, 2026-10-15)
 
 ```
-pytest tests/ -q   ->  116 passed
+pytest tests/ -q   ->  118 passed
 ```
 
 Recommender (22), data quality (24), category identity (28), taste tie-break
@@ -87,6 +91,8 @@ See [KNOWN_ISSUES.md](KNOWN_ISSUES.md). The significant ones:
 
 - ~5% of a category is missing from local files (OFF stores some products
   under untranslated category slugs its own taxonomy doesn't contain).
+- 15 categories is still a fraction of OFF; scanning outside them has no
+  candidates.
 - The same-kind guard's composition bound (0.10) is chosen, not derived, and
   excludes 0.4%-11.6% of a category depending on how varied it is.
 - Off-goal demotion is a departure from vision.md §5's two-term ranking.

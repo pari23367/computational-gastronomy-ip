@@ -31,8 +31,8 @@ Two evaluations test this:
 | | |
 |---|---|
 | Source | Open Food Facts bulk CSV export (1.28 GB, ~4.53 M products) |
-| Categories built | 5 — chocolate spreads, vegetable oils, breakfast cereals, butters, yogurts |
-| Products | 97,511 (12.6 MB as Parquet) |
+| Categories built | 15 — chocolate spreads, vegetable oils, breakfast cereals, butters, yogurts, cheeses, breads, sauces, chocolates, biscuits and crackers, juices and nectars, sodas, crisps, ice creams, milks |
+| Products | 476,193 (71 MB as Parquet) |
 | Scanned-product lookup | Live OFF API, measured 0.6–1.0 s |
 
 **Why a bulk dump rather than live fetching.** Measured: OFF caps search
@@ -140,6 +140,62 @@ product out of 1,200 and that failure being written down with its barcode
 rather than counted. `evaluate_6a.py` now records which products it cannot
 serve, not just how many — a count says the system failed, the code says
 whether it failed on junk or on something it should have handled.
+
+### 3.3d The caveat that was attached to the wrong product
+
+Expanding from 5 categories to 15 changed nothing in the code and exposed a
+failure the smaller set had been hiding.
+
+**38 of 45 top recommendations (84%) were an unverified exact zero.** A
+mustard claiming 0 g sodium. Bread claiming 0 g sodium. Cheese claiming
+0 g sodium. These are blank fields stored as `0`, and since ranking sorts
+ascending they win.
+
+The system already *detected* this — `needs_verification` has existed since
+the recommender was written, and the card says "CAVEAT: unverified exact 0".
+But detecting is not demoting. A fake 0.0 still outranked a genuine 0.1, so
+**the caveat was being attached to the one product the user was most likely
+to act on.**
+
+At five categories this was nearly invisible: oils and butters contain
+enough genuinely low values that the top pick was usually honest. The bug
+did not change; the sample did.
+
+**Fix: demote, do not drop.** An untrustworthy driver value now sorts below
+every trustworthy one. Dropping would be wrong — a sugar-free soda really
+does contain 0 g sugar, and filtering would discard real answers along with
+the placeholders.
+
+Ordering, with the reasoning, since there are now two demotion reasons:
+
+| tier | meaning |
+|---|---|
+| 0 | nothing wrong |
+| 1 | risky on a nutrient outside the goal |
+| 2 | the ranked value itself cannot be trusted |
+| 3 | both |
+
+An untrustworthy driver is placed *below* a known off-goal risk
+deliberately. A product that is definitely low in sugar but high in
+saturated fat is a better answer to "lower my sugar" than one whose sugar
+figure may be a blank field.
+
+**And the threshold was wrong too.** The test was `== 0.0`, which several
+real failures walked straight past: a hazelnut cocoa spread recording
+**5e-05 g sugar**, a dipping sauce at **3e-10 g sodium**, a cheese at
+**6e-08**. A label states values to about 0.01 g and no per-serving
+conversion turns that into a tenth of a nanogram. The floor is now
+**0.001 g/100 g** — 1 mg, below anything a label reports — which covers
+2,897 of 1,316,188 driver values (0.22%) on top of the 11.9% that are
+exactly zero.
+
+**Effect.** Chocolate spreads for diabetes previously returned four
+products all claiming 0.0 g sugar; it now returns keto and sugar-free
+spreads at 2.5, 2.6, 3.7 and 4.2 g — real products with real numbers.
+
+The transferable point: **a caveat on a result is not a substitute for
+ranking the result correctly.** The warning had been there all along,
+honest and visible, on the product the system was actively recommending.
 
 ### 3.4 A second, different bug
 
@@ -307,7 +363,20 @@ driver nutrient falls in the goal's `low` band.
 | Yogurts / cardiovascular | 80 | 51.2% | **100.0%** | 48.8% | 0 |
 | **POOLED** | **1200** | **51.6%** | **99.5%** | **49.9%** | **0** |
 
-### 4.0 This was run four times in one day, and that is the result
+### 4.0 Scope of the published run
+
+**These figures cover the original five categories, not all fifteen.** Ten
+more were built on 2026-10-28 (§2), after this run. The evaluation now takes
+`--categories` and records what it covered in its output, so a published
+figure always says what it was measured over; reproduce this one with:
+
+```
+python src/evaluate_6a.py --sample 80 --seed 7     --categories "Chocolate spreads" "Vegetable oils"     "Breakfast cereals" "Butters" "Yogurts"
+```
+
+A fifteen-category run is pending and will change these numbers again.
+
+### 4.0b This was run four times in one day, and that is the result
 
 Every re-run was forced by a change to which candidates the system ranks,
 and `_eligible_pool` in `evaluate_6a.py` was updated alongside each one — a
