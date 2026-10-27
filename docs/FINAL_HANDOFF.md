@@ -65,6 +65,7 @@ python src/calibrate_identity.py                # same-kind guard calibration
 python src/evaluate_6a.py --sample 80 --seed 7  # the 6a evaluation
 python src/score_parser.py                      # parser benchmark
 python src/compare_baseline.py                  # schema-locked vs free-form
+python src/sensitivity_6b.py                    # what 6b rests on (§5.3)
 ```
 
 ## Headline results
@@ -85,6 +86,8 @@ python src/compare_baseline.py                  # schema-locked vs free-form
   circular** — see `RESEARCH_REPORT.md` §4.1 before quoting it.
 - **6b:** 92% clean/garbage classification; 1.2% extra and 1.2% missed
   ingredients (strict); 0/164 percentage errors; 0/164 allergen-flag errors.
+  The ingredient-level figures are unaffected by the two disputed ground-truth
+  labels; the 92% depends on them entirely (RESEARCH_REPORT §5.3).
 - **Multilingual:** exact-tag matching would miss ~38% of palm-oil products;
   family matching fixes it.
 
@@ -98,8 +101,9 @@ similarity.
 
 Full list in `docs/KNOWN_ISSUES.md`. The ones that matter most:
 
-1. **Ground truth is AI-drafted.** Every parser number rests on it.
-   `data/ground_truth/review_sheet.csv` is ready for a human.
+1. **Ground truth is AI-drafted** and no human review is expected.
+   `src/sensitivity_6b.py` bounds what that costs: the hallucination-rate
+   figures are robust to it, the classification figures are not.
 2. **~5% of each category is missing** — OFF files some products under
    untranslated slugs its own taxonomy lacks. The app says so rather than
    guessing.

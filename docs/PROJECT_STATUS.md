@@ -102,7 +102,7 @@ See [KNOWN_ISSUES.md](KNOWN_ISSUES.md). The significant ones:
 | 6a guideline evaluation | **Done** — see docs/RESEARCH_REPORT.md §4 |
 | Phase 3 (taste tiebreaker) | **Done** — implemented, tested, documented §7 |
 | Parser fallback integration | **Done** — tags first, parser only when tags absent |
-| Human review of ground truth | Not started (needs a person, not code) |
+| Human review of ground truth | Not happening; bounded by `src/sensitivity_6b.py` instead |
 | Camera barcode scanning | Not implemented (manual entry works) |
 | Vercel deployment | Not attempted |
 | Arabic ground-truth coverage | None |
@@ -138,4 +138,5 @@ scripts, which are not part of the web app.
 pytest tests/ -q
 python src/audit_categories.py      # data-quality report across all categories
 python src/calibrate_identity.py    # evidence for the same-kind guard's bound
+python src/sensitivity_6b.py        # what the 6b result rests on
 ```

@@ -125,9 +125,19 @@ def score_positive_record(gt_parsed: dict, pred: dict) -> dict:
     return out
 
 
-def main():
-    records = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
-    outputs = json.loads(PARSER_OUTPUT_PATH.read_text(encoding="utf-8"))
+def score_all(records: list[dict], outputs: list[dict], verbose: bool = True) -> dict:
+    """Score parser output against ground truth and return the totals.
+
+    Split out of main() so sensitivity_6b.py can re-score the same parser
+    output against a modified ground truth. Every 6b number rests on 26
+    hand-written records, and two of them are judgement calls on the
+    parseable/garbage boundary -- being able to re-run with those flipped
+    is how the cost of that judgement gets measured instead of assumed.
+    """
+    def emit(*args):
+        if verbose:
+            print(*args)
+
     by_code = {r["code"]: r for r in outputs}
 
     is_parseable_correct = 0
@@ -145,7 +155,7 @@ def main():
         code = gt["code"]
         out = by_code.get(code)
         if out is None or out["error"] is not None:
-            print(f"[{code}] SKIPPED -- no successful parser output")
+            emit(f"[{code}] SKIPPED -- no successful parser output")
             continue
 
         pred = out["parser_output"]
@@ -159,7 +169,7 @@ def main():
             hallucinated_from_nothing = pred["is_parseable"] or bool(pred["ingredients"])
             if hallucinated_from_nothing:
                 negative_failures.append((code, pred["is_parseable"], len(pred["ingredients"])))
-            print(f"[{code}] NEGATIVE (garbage) -- predicted is_parseable="
+            emit(f"[{code}] NEGATIVE (garbage) -- predicted is_parseable="
                   f"{pred['is_parseable']}, {len(pred['ingredients'])} ingredient(s) "
                   f"{'FAIL: produced a list from garbage' if hallucinated_from_nothing else 'OK: correctly refused'}")
             continue
@@ -181,47 +191,73 @@ def main():
             if not same_set(gt[field], pred[field]):
                 list_errors.append((code, field, gt[field], pred[field]))
         flag = "" if not (s["strict_hallucinated"] or s["strict_missed"]) else "  <-- strict mismatch"
-        print(f"[{code}] POSITIVE -- {s['pred_count']} predicted vs {s['gt_count']} ground truth, "
+        emit(f"[{code}] POSITIVE -- {s['pred_count']} predicted vs {s['gt_count']} ground truth, "
               f"strict: {len(s['strict_hallucinated'])} extra, {len(s['strict_missed'])} missed{flag}")
 
-    print()
-    print("=" * 70)
-    print("SUMMARY")
-    print("=" * 70)
-    print(f"is_parseable accuracy: {is_parseable_correct}/{total} ({100*is_parseable_correct/total:.0f}%)")
-    print(f"Garbage records where the parser produced a list instead of refusing: "
+    emit()
+    emit("=" * 70)
+    emit("SUMMARY")
+    emit("=" * 70)
+    emit(f"is_parseable accuracy: {is_parseable_correct}/{total} ({100*is_parseable_correct/total:.0f}%)")
+    emit(f"Garbage records where the parser produced a list instead of refusing: "
           f"{len(negative_failures)}/{negative_total}")
     for code, pred_parseable, n_ing in negative_failures:
-        print(f"    {code}: predicted is_parseable={pred_parseable}, {n_ing} ingredient(s) produced")
-    print()
-    print(f"On the {n_positive} clean records: {totals['pred']} ingredients predicted, {totals['gt']} in ground truth")
+        emit(f"    {code}: predicted is_parseable={pred_parseable}, {n_ing} ingredient(s) produced")
+    emit()
+    emit(f"On the {n_positive} clean records: {totals['pred']} ingredients predicted, {totals['gt']} in ground truth")
     for k, note in (("lenient", "best case; over-credits shared-word matches like soy/sunflower lecithin"),
                     ("strict", "equal after removing formatting only")):
         h, m = totals[k + "_halluc"], totals[k + "_missed"]
-        print(f"  {k:8} extra (hallucinated): {h}/{totals['pred']} = {100*h/totals['pred']:.1f}%   "
+        emit(f"  {k:8} extra (hallucinated): {h}/{totals['pred']} = {100*h/totals['pred']:.1f}%   "
               f"missed: {m}/{totals['gt']} = {100*m/totals['gt']:.1f}%   ({note})")
 
-    print("\n--- strict: predicted items with no counterpart in ground truth ---")
+    emit("\n--- strict: predicted items with no counterpart in ground truth ---")
     for code, x in strict_halluc_items:
-        print(f"  {code}: {x}")
-    print("--- strict: ground-truth items the parser did not produce ---")
+        emit(f"  {code}: {x}")
+    emit("--- strict: ground-truth items the parser did not produce ---")
     for code, x in strict_missed_items:
-        print(f"  {code}: {x}")
-    print(f"\n--- health-relevant fields, on the {paired} ingredients both sides agree exist ---")
-    print(f"  stated percentage wrong or missing: {len(pct_errors)}/{paired}")
+        emit(f"  {code}: {x}")
+    emit(f"\n--- health-relevant fields, on the {paired} ingredients both sides agree exist ---")
+    emit(f"  stated percentage wrong or missing: {len(pct_errors)}/{paired}")
     for e in pct_errors:
-        print(f"    {e[0]}: {e[1]!r} expected {e[2]} got {e[3]}")
-    print(f"  inline allergen flag wrong:         {len(allergen_errors)}/{paired}")
+        emit(f"    {e[0]}: {e[1]!r} expected {e[2]} got {e[3]}")
+    emit(f"  inline allergen flag wrong:         {len(allergen_errors)}/{paired}")
     for e in allergen_errors:
-        print(f"    {e[0]}: {e[1]!r} expected is_allergen={e[2]} got {e[3]}")
-    print(f"  'contains' / 'may contain' lists differing from ground truth: {len(list_errors)} "
+        emit(f"    {e[0]}: {e[1]!r} expected is_allergen={e[2]} got {e[3]}")
+    emit(f"  'contains' / 'may contain' lists differing from ground truth: {len(list_errors)} "
           f"of {2 * n_positive} lists")
     for e in list_errors:
-        print(f"    {e[0]} {e[1]}: expected {e[2]} got {e[3]}")
+        emit(f"    {e[0]} {e[1]}: expected {e[2]} got {e[3]}")
 
-    print("\n(Strict mismatches are not all errors: many are naming-convention differences, e.g. the\n"
+    emit("\n(Strict mismatches are not all errors: many are naming-convention differences, e.g. the\n"
           "parser keeping 'Emulgator Lecithine (SOJA)' where the ground truth says 'Lecithine (SOJA)'.\n"
           "Read each one before calling it a hallucination.)")
+
+
+
+    return {
+        "is_parseable_correct": is_parseable_correct,
+        "total": total,
+        "negative_total": negative_total,
+        "negative_failures": len(negative_failures),
+        "n_positive": n_positive,
+        "pred": totals["pred"],
+        "gt": totals["gt"],
+        "strict_halluc": totals["strict_halluc"],
+        "strict_missed": totals["strict_missed"],
+        "lenient_halluc": totals["lenient_halluc"],
+        "lenient_missed": totals["lenient_missed"],
+        "paired": paired,
+        "pct_errors": len(pct_errors),
+        "allergen_errors": len(allergen_errors),
+        "list_errors": len(list_errors),
+    }
+
+
+def main():
+    records = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
+    outputs = json.loads(PARSER_OUTPUT_PATH.read_text(encoding="utf-8"))
+    score_all(records, outputs, verbose=True)
 
 
 if __name__ == "__main__":

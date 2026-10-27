@@ -447,11 +447,53 @@ advantage is structural: free-form turned a `contains:` allergen *sentence*
 into ingredient entries, which the schema prevents by giving allergen
 statements their own field.
 
-### 5.3 Limitations
+### 5.3 How much of this rests on two judgement calls
+
+Independent review was not available, so the next best thing was done:
+measure how far the result could move if the most arguable labels are
+wrong. `python src/sensitivity_6b.py` reproduces this.
+
+Five records are labelled unparseable garbage. The parser refused three and
+produced ingredient lists for two — **and those two are exactly the records
+whose label is arguable.** Becel still reads `sugar, ... hazelnut 13%, ...
+emulsifier (sunflower lecithin` under the OCR damage; Mister Choc reads
+`rapeseed, ... palm, ... 2% avellanas, emulgent: lecithin`. The three it
+refused are genuinely unreadable: OCR mush, a company address, and a
+fragment of a nutrition table.
+
+| measure | as labelled | disputed held out |
+|---|---|---|
+| is_parseable correct | 24/26 (92.3%) | 24/24 (100%) |
+| garbage not refused | 2/5 | 0/3 |
+| extra ingredients (strict) | 2/166 (1.2%) | **2/166 (1.2%)** |
+| missed ingredients (strict) | 2/166 (1.2%) | **2/166 (1.2%)** |
+| percentages wrong | 0/164 | **0/164** |
+| allergen flags wrong | 0/164 | **0/164** |
+
+**The useful finding is the bottom four rows: they do not move at all.** The
+ingredient-level figures — which are the actual hallucination-rate claim —
+are independent of the two judgement calls. The classification figures are
+entirely dependent on them.
+
+**The 92% is reported, not the 100%.** Every one of the parser's
+classification errors falls on a record whose label is disputed, which is
+evidence the ground truth is wrong rather than the parser. It is also
+exactly the kind of evidence that must not be acted on: the ground truth
+and the parser share an author, and adjusting ground truth until it agrees
+with the system under test is how a result gets fabricated. The two records
+were annotated with the reasoning and **left unchanged**.
+
+Relabelling them "parseable" was considered and rejected for the same
+reason — it would require inventing the ingredient list they should have
+had: more unverified annotation, by the same author, in the direction that
+flatters the result.
+
+### 5.4 Limitations
 
 - **Ground truth is AI-drafted and not independently reviewed.** Every number
-  above rests on it. A review sheet exists at
-  `data/ground_truth/review_sheet.csv`; no human has completed it.
+  above rests on it, and §5.3 bounds rather than removes that. A review
+  sheet exists at `data/ground_truth/review_sheet.csv`; no human has
+  completed it, and a sensitivity analysis is not a substitute for one.
 - All three systems disagree with the ground truth in the *same* places,
   which points at the ground truth rather than the parsers.
 - **No Arabic coverage**, despite Arabic producing the original palm-oil bug.

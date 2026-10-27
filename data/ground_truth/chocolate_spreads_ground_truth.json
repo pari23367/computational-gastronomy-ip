@@ -446,7 +446,8 @@
       ],
       "allergens_may_contain": [],
       "notes": "Ingredient list ends with an explicit 'contains:' allergen statement, separate from the ingredient list itself."
-    }
+    },
+    "review_note": "REVIEWED (2026-10-27), kept. The label reads 'Soy and/or sunflower lecithin vanillin' with no comma, and all parser variants merged it into one ingredient. The ground truth splits it, which is correct: vanillin is a distinct ingredient and the missing comma is a transcription artefact in OFF, not a compound ingredient name."
   },
   {
     "product_name": "Chocolate Hazelnut Spread (Pip & Nut)",
@@ -779,7 +780,8 @@
       "allergens_declared": [],
       "allergens_may_contain": [],
       "notes": "'Emulsifier. Rapeseed Lecithin' — the period is almost certainly a typo/OCR artifact for a colon ('Emulsifier: Rapeseed Lecithin'); read as one ingredient rather than two. This is an inference beyond a purely literal reading, flagged rather than hidden."
-    }
+    },
+    "review_note": "REVIEWED (2026-10-27), kept. The label reads 'Emulsifier. Rapeseed Lecithin'; parsers split it into 'Emulsifier' plus 'Rapeseed Lecithin'. The ground truth records one ingredient, which is correct: that full stop is a mis-scanned colon, and 'Emulsifier: X' names X as the ingredient."
   },
   {
     "product_name": "Hazelnut Spread (Berryhill)",
@@ -873,7 +875,8 @@
       "allergens_declared": [],
       "allergens_may_contain": [],
       "notes": "Real ingredient words are buried here (sugar, hazelnut 13%, rapeseed/sunflower/palm oil) duplicated across garbled Dutch, French, and English fragments — looks like a multi-panel OCR scan. Text is corrupted enough ('lantaardige oil', 'voetinga valeus wet low-fat milk pusy skimmedao powder') that a faithful list can't be reconstructed without guessing at words. Marked unparseable rather than risk inventing a clean list from noise — exactly the kind of case a real parser needs an explicit policy for (refuse vs. best-effort with a confidence flag)."
-    }
+    },
+    "review_note": "DISPUTED (2026-10-27). Labelled unparseable; the parser produced 11 ingredients. Real words are legible under the OCR damage -- 'sugar', 'hazelnut 13%', 'emulsifier (sunflower lecithin' -- so a reviewer could reasonably call this parseable and the label wrong. Left as-is: it was not changed to agree with the system being measured. src/sensitivity_6b.py reports the score with and without it."
   },
   {
     "product_name": "Nutella Hazelnut Spread Pail",
@@ -915,7 +918,8 @@
       "allergens_declared": [],
       "allergens_may_contain": [],
       "notes": "Text has a garbled Spanish/English prefix (including the nonsensical repeated word 'octopus', likely an OCR/translation artifact) followed by what reads like a real ingredient list after the literal marker 'ingredients:'. That second part is plausibly recoverable, but has its own residual noise ('in pa s', 'cocoa powder, lean' — probably 'lean cocoa powder' reordered) and guessing at it risks putting a wrong answer into the ground truth. Marked unparseable and kept as the deliberately hard case: a real parser might reasonably attempt a low-confidence partial extraction here instead of a flat refusal — that's a genuine design decision, not a bug."
-    }
+    },
+    "review_note": "DISPUTED (2026-10-27). Labelled unparseable; the parser produced 14 ingredients. 'rapeseed', 'palm', '2% avellanas', 'emulgent: lecithin' are legible; 'octopus' is a mangled word, not a real ingredient. Same treatment as 8719200194915 -- left as-is, bounded by sensitivity_6b.py."
   },
   {
     "product_name": "Pâte à tartiner noisettes et cacao",

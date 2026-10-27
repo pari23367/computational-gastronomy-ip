@@ -136,7 +136,17 @@ are not comparable acts of eating.
 ### 7. Ground truth is AI-drafted, not human-verified — **open**
 
 All 26 records were written by the assistant. Every parser number rests on
-them. `data/ground_truth/review_sheet.csv` is ready for a human pass.
+them. `data/ground_truth/review_sheet.csv` is ready for a human pass, which
+has not happened and is not currently expected to.
+
+**Partially mitigated 2026-10-27, not resolved.** `src/sensitivity_6b.py`
+measures how far the result moves if the most arguable labels are wrong.
+Result: the ingredient-level figures (1.2% extra, 1.2% missed, 0/164
+percentages, 0/164 allergen flags) do not change at all. The classification
+figures (92% is_parseable, 2/5 garbage refused) depend entirely on two
+disputed records. So the hallucination-rate claim is robust to the
+unverified labels; the classification claim is not. See
+RESEARCH_REPORT.md §5.3.
 
 Specific items a reviewer should settle, because all three parser variants
 disagreed with the ground truth in the same places:
