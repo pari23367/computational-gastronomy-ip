@@ -19,7 +19,6 @@ FastAPI backend (src/api.py)
       |-- candidates --------->  data/categories/*.parquet  (prebuilt locally)
       |-- plausibility ------->  src/data_quality.py
       |-- same kind of food -->  src/category_identity.py
-      |                            + data/taxonomy/categories.json
       |-- ranking ------------>  src/recommend.py   (deterministic, no LLM)
 
 src/parse_ingredients.py        LLM parser -- research benchmark only,
@@ -28,11 +27,15 @@ src/parse_ingredients.py        LLM parser -- research benchmark only,
 
 `category_identity.py` exists because OFF's `categories_en` lists every
 category a product is *associated with*, not what it is — potato chips are
-tagged `Vegetable oils` because they are fried in it. It resolves the
-product's own `main_category_en` against OFF's category taxonomy and
-compares macronutrient composition against the scanned product. Download the
-taxonomy once with `python src/download_taxonomy.py`; without it the
-identity half is skipped and only the composition half applies.
+tagged `Vegetable oils` because they are fried in it. It compares
+macronutrient composition against the scanned product, which separates a
+crisp from an oil without needing any category metadata.
+
+It also holds a taxonomy-based identity check that is **not** on the
+recommendation path: measured across all five categories it rejected ~3,300
+legitimate products and caught nothing composition missed. The code is kept
+as the evidence for that decision — `python src/download_taxonomy.py` then
+`python src/calibrate_identity.py` reproduces it.
 
 Candidates come from local files because fetching a category live is not
 viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
@@ -55,7 +58,12 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
   energy-density band let them through.
 - **Off-goal warnings**: a product that is good for the selected goal but
   high in a nutrient that goal ignores is ranked last and labelled, not
-  hidden.
+  hidden. The UI reports how many were held back and why, since with
+  thousands of candidates none of them reaches the visible list.
+- **Per-serving figures** shown beside every per-100 g number, where OFF
+  records a serving size (9-42% of a category). Ranking stays on per-100 g;
+  this is presentational, and it retires the "100 g of oil and 100 g of
+  yogurt are not comparable" caveat from the displayed output.
 - **Five categories**: chocolate spreads, vegetable oils, breakfast cereals,
   butters, yogurts — 97,511 products, 12.6 MB.
 - **Data-quality warnings** surfaced in the UI rather than hidden.
@@ -66,11 +74,11 @@ viable: OFF caps pages at 99 products at ~7.5s/page, so one category takes
 ## Test results (actually run, 2026-10-15)
 
 ```
-pytest tests/ -q   ->  102 passed
+pytest tests/ -q   ->  116 passed
 ```
 
-Recommender (22), data quality (21), category identity (23), taste tie-break
-(16), API with mocked Open Food Facts responses (20). The API tests need no
+Recommender (22), data quality (24), category identity (28), taste tie-break
+(16), API with mocked Open Food Facts responses (26). The API tests need no
 internet. Backend endpoints were additionally exercised over live HTTP.
 
 ## Known issues

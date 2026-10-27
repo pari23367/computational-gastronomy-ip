@@ -51,11 +51,11 @@ Evidence levels are kept distinct deliberately.
 ## Tests
 
 ```
-pytest tests/ -q     ->  102 passed
+pytest tests/ -q     ->  116 passed
 ```
 
-Recommender 22 · data quality 21 · category identity 23 · taste tie-break 16
-· API 20 (mocked OFF, no internet needed).
+Recommender 22 · data quality 24 · category identity 28 · taste tie-break 16
+· API 26 (mocked OFF, no internet needed).
 
 Other reproducible commands:
 
@@ -69,14 +69,19 @@ python src/compare_baseline.py                  # schema-locked vs free-form
 
 ## Headline results
 
-- **Data quality:** 879 of 97,511 products flagged (0.9%). The coconut-oil
+- **Data quality:** 1,054 of 97,511 products flagged (1.1%). The coconut-oil
   failure is fixed and regression-tested.
 - **Same-kind guard:** snacks that OFF files under "Vegetable oils" (potato
   chips, veggie straws, roasted seaweed) can no longer be recommended as
   alternatives to an oil. Replaced an energy-density band that passed them.
-- **6a:** pooled original 50.2% → system 99.2%, naive 49.9% (re-run
-  2026-10-27; was 99.9% before corrupt records stopped counting as
-  compliant). **Partly
+  A taxonomy-based identity check was built alongside it and withdrawn after
+  measurement -- it rejected ~3,300 legitimate products and caught nothing
+  the composition check missed. See RESEARCH_REPORT.md §3.5.1.
+- **6a:** pooled original 51.6% → system 99.5%, naive 49.9%, no product
+  unservable. Re-run four times on 2026-10-27 as the data-quality rules
+  changed; the system arm moved 99.9 → 99.2 → 99.2 → 99.5 on identical
+  inputs, so quote the structure, not the decimals (RESEARCH_REPORT §4.0).
+  **Partly
   circular** — see `RESEARCH_REPORT.md` §4.1 before quoting it.
 - **6b:** 92% clean/garbage classification; 1.2% extra and 1.2% missed
   ingredients (strict); 0/164 percentage errors; 0/164 allergen-flag errors.

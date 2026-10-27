@@ -83,7 +83,7 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
     codes = sorted(eligible["code"].astype(str).tolist())
     chosen = codes if len(codes) <= sample_size else rng.sample(codes, sample_size)
 
-    rows, no_alternative = [], 0
+    rows, no_alternative, unservable = [], 0, []
     for code in chosen:
         try:
             results = recommend(df, code, NO_EXCLUSION, goal, top_n=1,
@@ -95,6 +95,10 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
             # Counted, not dropped: "the system could offer nothing" is a real
             # outcome and hiding it would flatter the result.
             no_alternative += 1
+            # Record which products, not just how many. A count says the
+            # system failed; the codes say whether it failed on junk or on
+            # something it should have handled.
+            unservable.append(str(code))
             rows.append({"code": code, "original": float(orig_value),
                          "system": None, "naive": None})
             continue
@@ -121,6 +125,7 @@ def evaluate(category: str, goal: str, sample_size: int, rng: random.Random) -> 
         "category": category, "goal": goal, "driver_field": driver,
         "low_threshold": cfg["low"], "daily_budget_source": cfg["daily_budget_source"],
         "n": len(rows), "no_alternative_found": no_alternative,
+        "no_alternative_codes": unservable,
         "exclusions": exclusions,
         "arms": {arm: rate(arm) for arm in ("original", "system", "naive")},
     }

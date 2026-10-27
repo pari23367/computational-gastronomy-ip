@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pathlib
+
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
@@ -197,3 +199,120 @@ def test_recommend_returns_real_results_and_excludes_bad_records():
     assert body["daily_budget_source"]
     for item in body["results"]:
         assert item["reasons"]
+
+
+# ---- the taxonomy must not be able to go missing quietly ----
+
+def test_health_reports_taxonomy_state():
+    """The taxonomy is not on the recommendation path -- the identity check
+    was measured and dropped -- but calibrate_identity.py needs it to
+    reproduce that finding, so whether it is present is worth reporting."""
+    body = client.get("/api/health").json()
+    assert "taxonomy" in body
+    assert set(body["taxonomy"]) >= {"available", "categories", "path"}
+    if body["taxonomy"]["available"]:
+        assert body["taxonomy"]["categories"] > 0
+    else:
+        assert body["taxonomy"]["hint"]
+
+
+# ---- demoted candidates have to be reachable ----
+
+def test_recommend_reports_what_was_demoted():
+    """Off-goal candidates sort behind every clean one and so never reach
+    top_n, whose ceiling is 20. Without this block the warning exists only
+    in the tests."""
+    r = client.post("/api/recommend", json={
+        "code": "00001042", "category": "butters",
+        "goal": "hypertension", "top_n": 5})
+    if r.status_code in (404, 422):
+        pytest.skip("category data not built, or the fixture product moved")
+    assert r.status_code == 200
+    demoted = r.json()["demoted"]
+    assert demoted["total"] > 0, "butter should have saturated-fat demotions"
+    assert demoted["reasons"], "a demotion count with no stated reason is useless"
+    assert all(isinstance(n, int) and n > 0 for n in demoted["reasons"].values())
+
+
+def test_demoted_examples_are_full_results_and_carry_their_warning():
+    """The examples render through the same card as any other result, so
+    they must carry the same fields -- and must never appear unlabelled."""
+    r = client.post("/api/recommend", json={
+        "code": "00001042", "category": "butters",
+        "goal": "hypertension", "top_n": 5})
+    if r.status_code in (404, 422):
+        pytest.skip("category data not built, or the fixture product moved")
+    body = r.json()
+    shown = body["results"]
+    examples = body["demoted"]["examples"]
+    if any(x["has_off_goal_risk"] for x in shown):
+        assert examples == [], "no need to carry examples already on screen"
+        return
+    assert examples, "nothing demoted was visible and no example was offered"
+    for ex in examples:
+        assert ex["has_off_goal_risk"] is True
+        assert ex["off_goal_risks"]
+        assert any(reason.startswith("WARNING") for reason in ex["reasons"])
+        assert set(ex) >= set(shown[0]), "example is not a full result card"
+
+
+# ---- the browser and the API have to agree on field names ----
+
+WEB_DIR = pathlib.Path(__file__).resolve().parent.parent / "web"
+
+# Read by web/app.js when it renders a result card or the demoted panel.
+# The UI is not automation-tested in a browser, so this is what stands
+# between a renamed API field and a silently blank section of the page.
+RESULT_FIELDS = [
+    "code", "product_name", "brands", "driver_value", "driver_band",
+    "improvement_pct", "reasons", "taste_similarity", "needs_verification",
+    "exclusion_unverified", "verified_by", "nutriments", "quality",
+    "source_url", "off_goal_risks", "has_off_goal_risk", "serving",
+]
+TOP_LEVEL_FIELDS = [
+    "goal", "driver_field", "driver_label", "daily_budget_g",
+    "daily_budget_source", "original", "category", "count", "results",
+    "demoted",
+]
+
+
+def _sample_response():
+    r = client.post("/api/recommend", json={
+        "code": "0001200000005", "category": "vegetable_oils",
+        "goal": "cardiovascular", "top_n": 5})
+    if r.status_code in (404, 422):
+        pytest.skip("category data not built")
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_api_response_carries_every_field_the_ui_reads():
+    body = _sample_response()
+    missing = [f for f in TOP_LEVEL_FIELDS if f not in body]
+    assert not missing, f"web/app.js reads these and the API no longer sends them: {missing}"
+    assert body["results"]
+    for item in body["results"]:
+        absent = [f for f in RESULT_FIELDS if f not in item]
+        assert not absent, f"result card is missing {absent}"
+
+
+def test_ui_still_references_those_fields():
+    """The other direction: if a field is dropped from app.js but kept in
+    the API, this test is how the dead payload gets noticed."""
+    app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    for field in ["has_off_goal_risk", "off_goal_risks", "demoted", "serving"]:
+        assert field in app_js, f"app.js no longer reads {field}"
+
+
+def test_serving_payload_is_absent_or_well_formed():
+    """OFF records no serving size for most products, so absent is normal.
+    What must not happen is a malformed one reaching the page."""
+    body = _sample_response()
+    for item in body["results"] + [body["original"]]:
+        serving = item.get("serving")
+        if serving is None:
+            continue
+        assert 0 < serving["grams"] <= 100
+        assert "nutriments" in serving
+        for value in serving["nutriments"].values():
+            assert value is None or isinstance(value, (int, float))

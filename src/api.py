@@ -28,9 +28,10 @@ from pydantic import BaseModel, Field
 
 from data_quality import assess
 from fetch_category import USER_AGENT
+from category_identity import taxonomy_status
 from recommend import (CATEGORY_DIR, GOAL_CONFIG, NO_INGREDIENT_FILTER,
                        excludes_ingredient, excludes_ingredient_by_tags,
-                       load_category, recommend, traffic_light)
+                       load_category, recommend_detailed, traffic_light)
 
 # Without this the parser fallback silently never fires: GROQ_API_KEY lives
 # in .env, and os.environ alone does not see it.
@@ -50,6 +51,12 @@ app = FastAPI(title="Computational Gastronomy IP", version="0.3.0")
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
 )
+
+# The taxonomy is not on the recommendation path -- see
+# category_identity.same_kind_mask for why the identity check was measured
+# and dropped -- so its absence degrades nothing at request time. It is
+# still reported by /api/health because src/calibrate_identity.py needs it
+# to reproduce that finding.
 
 NUTRIENT_FIELDS = ["sugars_100g", "salt_100g", "sodium_100g",
                    "saturated-fat_100g", "energy-kcal_100g", "proteins_100g"]
@@ -94,6 +101,39 @@ def _clean(v):
     return v
 
 
+def _serving_payload(record) -> dict[str, Any] | None:
+    """What one labelled serving of this product actually contains.
+
+    Every threshold in this project is per 100 g, and RESEARCH_REPORT.md
+    §4.2 has to disclaim that: "100 g of oil and 100 g of yogurt are not
+    comparable acts of eating". Nobody eats 100 g of oil. Ranking stays on
+    per-100 g, because that is where the guideline conversions are defined
+    -- this is presentational only, so a reader can see what a portion
+    means without redoing the arithmetic.
+
+    None when OFF records no serving size, which is common. A missing
+    serving is shown as absent rather than guessed at.
+    """
+    grams = record.get("serving_quantity")
+    if grams is None or pd.isna(grams):
+        return None
+    try:
+        grams = float(grams)
+    except (TypeError, ValueError):
+        return None
+    # A "serving" of 0 g, or one heavier than the 100 g the figures are
+    # quoted per, is a data error rather than a portion.
+    if not 0 < grams <= 100:
+        return None
+    scale = grams / 100.0
+    values = {}
+    for field in NUTRIENT_FIELDS:
+        value = record.get(field)
+        values[field] = None if value is None or pd.isna(value) else round(float(value) * scale, 3)
+    return {"grams": grams, "label": _clean(record.get("serving_size")),
+            "nutriments": values}
+
+
 def _quality_payload(record) -> dict[str, Any]:
     q = assess(record)
     return {"flags": q.flags,
@@ -103,8 +143,10 @@ def _quality_payload(record) -> dict[str, Any]:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    # Reported for the diagnostic in calibrate_identity.py, not because the
+    # recommender needs it: the same-kind guard is composition-only.
     return {"ok": True, "categories": len(available_categories()),
-            "goals": list(GOAL_CONFIG)}
+            "goals": list(GOAL_CONFIG), "taxonomy": taxonomy_status()}
 
 
 @app.get("/api/categories")
@@ -290,9 +332,9 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             f"products -- see docs/KNOWN_ISSUES.md.")
 
     try:
-        results = recommend(df, req.code, req.avoid_ingredient or NO_INGREDIENT_FILTER,
-                            req.goal, top_n=req.top_n,
-                            category_label=label)
+        results, demoted = recommend_detailed(
+            df, req.code, req.avoid_ingredient or NO_INGREDIENT_FILTER,
+            req.goal, top_n=req.top_n, category_label=label)
     except ValueError as e:
         raise HTTPException(422, str(e))
 
@@ -300,12 +342,11 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
     orig_value = _clean(original[driver])
     by_code = df.set_index("code")
 
-    items = []
-    for r in results:
+    def item(r) -> dict[str, Any]:
         row = by_code.loc[r.candidate_code]
         if isinstance(row, pd.DataFrame):
             row = row.iloc[0]
-        items.append({
+        return {
             "code": r.candidate_code,
             "product_name": _clean(r.candidate_name),
             "brands": _clean(row.get("brands")),
@@ -324,9 +365,12 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             "has_off_goal_risk": r.has_off_goal_risk,
             "verified_by": _clean(row.get("verified_by")) or "text",
             "nutriments": {f: _clean(row.get(f)) for f in NUTRIENT_FIELDS},
+            "serving": _serving_payload(row),
             "quality": _quality_payload(row),
             "source_url": f"https://world.openfoodfacts.org/product/{r.candidate_code}",
-        })
+        }
+
+    items = [item(r) for r in results]
 
     return {
         "goal": req.goal,
@@ -339,11 +383,20 @@ def recommendations(req: RecommendRequest) -> dict[str, Any]:
             "product_name": _clean(original.get("product_name")),
             "driver_value": orig_value,
             "driver_band": traffic_light(req.goal, orig_value),
+            "serving": _serving_payload(original),
             "quality": _quality_payload(original),
         },
         "category": {"id": req.category, "label": label, "searched": len(df)},
         "count": len(items),
         "results": items,
+        # What off-goal demotion pushed below the visible list. Without this
+        # the warning is unreachable: demoted candidates sort behind every
+        # clean one and never reach top_n, whose ceiling is 20.
+        "demoted": {
+            "total": demoted["total"],
+            "reasons": demoted["reasons"],
+            "examples": [item(r) for r in demoted["examples"]],
+        },
     }
 
 

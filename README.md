@@ -27,7 +27,7 @@ Open http://127.0.0.1:8000. No API key required.
 | **Weekly record for meetings** | [docs/WEEKLY_PROGRESS.md](docs/WEEKLY_PROGRESS.md) |
 
 **Headline numbers** (all reproducible, see the research report): 97,511
-products across 5 categories · 0.9% flagged by the plausibility filter · 102
+products across 5 categories · 1.1% flagged by the plausibility filter · 116
 automated tests · 6a evaluated over 1,200 products, with its partial
 circularity disclosed · parser at 1.2% ingredient error on ground truth that
 is **not yet independently verified**.

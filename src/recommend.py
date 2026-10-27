@@ -403,7 +403,23 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
     from ("Vegetable oils"). It is what the identity gate resolves against
     in the taxonomy; without it that gate is skipped and only the
     composition check applies, so callers should pass it.
+
+    Returns the ranked list only. Callers that need to tell the user what
+    was demoted out of view -- which the API does -- use
+    recommend_detailed() instead.
     """
+    results, _ = recommend_detailed(df, original_code, avoid_ingredient, goal,
+                                    top_n=top_n, use_taste_tiebreak=use_taste_tiebreak,
+                                    category_label=category_label)
+    return results
+
+
+def recommend_detailed(df: pd.DataFrame, original_code: str, avoid_ingredient: str,
+                       goal: str, top_n: int = 3, use_taste_tiebreak: bool = True,
+                       category_label: Optional[str] = None,
+                       ) -> tuple[list[Recommendation], dict[str, Any]]:
+    """recommend(), plus a summary of what off-goal demotion pushed out of
+    sight. See _demotion_summary for why that summary has to exist."""
     if goal not in GOAL_CONFIG:
         raise ValueError(f"Unknown goal '{goal}'. Supported: {list(GOAL_CONFIG)}")
     cfg = GOAL_CONFIG[goal]
@@ -490,13 +506,15 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
     # before it would let a flagged product be promoted back above a clean
     # one on flavour. As a stable partition of an already-ordered pool it
     # changes nothing within either group.
+    demoted = pool.iloc[0:0]
     if len(pool):
         flagged = off_goal_risk_mask(pool, goal)
-        pool = pd.concat([pool[~flagged], pool[flagged]])
+        demoted = pool[flagged]
+        pool = pd.concat([pool[~flagged], demoted])
 
     orig_val = original[driver]
-    results = []
-    for _, row in pool.head(top_n).iterrows():
+
+    def build(row) -> Recommendation:
         cand_val = row[driver]
         pct = 100 * (orig_val - cand_val) / orig_val if orig_val not in (None, 0) else None
         exclusion_unverified = looks_non_latin_script(row["ingredients_text"])
@@ -530,8 +548,41 @@ def recommend(df: pd.DataFrame, original_code: str, avoid_ingredient: str, goal:
                     f"values, so it cannot be checked for {risk['goal']}. "
                     f"Not evidence that it is safe on that nutrient. Shown "
                     f"below alternatives without this problem.")
-        results.append(rec)
-    return results
+        return rec
+
+    results = [build(row) for _, row in pool.head(top_n).iterrows()]
+    return results, _demotion_summary(demoted, results, goal, build)
+
+
+def _demotion_summary(demoted: pd.DataFrame, shown: list[Recommendation], goal: str,
+                      build) -> dict[str, Any]:
+    """What the demotion took out of view, so the caller can say so.
+
+    Without this the off-goal warning is unreachable in practice. Demoted
+    candidates sort behind every clean one, and measured across all five
+    categories and all three goals, none reaches the top 20 -- the API's
+    ceiling. The feature worked and no user could ever see it. A count, a
+    breakdown and a few examples make it visible without putting a riskier
+    product back in front of a safer one.
+    """
+    if not len(demoted):
+        return {"total": 0, "reasons": {}, "examples": []}
+
+    reasons: dict[str, int] = {}
+    for _, row in demoted.iterrows():
+        for risk in off_goal_warnings(row, goal):
+            key = (f"high in {risk['label']}" if risk["kind"] == "high"
+                   else f"{risk['label']} cannot be verified")
+            reasons[key] = reasons.get(key, 0) + 1
+
+    # Examples are only worth carrying when none of the demoted candidates
+    # made the visible list anyway.
+    already_visible = any(r.has_off_goal_risk for r in shown)
+    examples = ([] if already_visible
+                else [build(row) for _, row in demoted.head(3).iterrows()])
+    return {"total": int(len(demoted)),
+            "reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])),
+            "examples": examples}
 
 
 def print_recommendation_report(df: pd.DataFrame, original_code: str, avoid_ingredient: str,

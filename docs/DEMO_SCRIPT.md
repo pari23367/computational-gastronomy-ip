@@ -73,7 +73,7 @@ alternatives.
 **Result:** real olive oils. Point out the data-quality warnings on any card
 that has them.
 
-> "879 of 97,511 products get flagged — 0.9%. Precise enough to catch the bad
+> "1,054 of 97,511 products get flagged — 1.1%. Precise enough to catch the bad
 > ones without throwing away good data."
 
 **If asked what happened next:** once the corrupt records were gone, the top
@@ -92,14 +92,24 @@ seaweed*: 600 kcal, 20 g protein.
 > `Vegetable oils`, because chips are fried in it. I was reading a list of
 > things a product is *associated with* as a statement of what it *is*. No
 > stricter string matching fixes that — the tag is genuinely there. So I
-> check identity two ways instead: the product's own main category has to
-> sit under vegetable oils in Open Food Facts' taxonomy, and its fat and
-> protein have to look like the product you scanned."
+> stopped asking what a product is *filed under* and started asking what it
+> is *made of*: an oil is essentially all fat, a crisp is about a third fat
+> and mostly starch, the seaweed is 20% protein."
 
-**If asked why two checks:** neither alone works. The taxonomy check misses
-the seaweed, because Open Food Facts really does record its main category as
-extra-virgin olive oil. Composition catches that. Composition alone nearly
-misses the veggie straws, which are 89% fat; the taxonomy catches those.
+**The part worth telling if you have time.** The first version also had a
+second check, using Open Food Facts' category taxonomy — require a
+candidate's own main category to sit under vegetable oils. It sounds more
+principled than comparing fat and protein. Measured across all five
+categories, it rejected about 3,300 legitimate products — 382 bifidus
+yogurts, 98 ghee, 236 oat cereals — and caught nothing the composition
+check missed. The taxonomy files bifidus yogurt under fermented dairy
+desserts, not under yogurts.
+
+> "The check that looked more principled contributed nothing, and the crude
+> one did all the work. I only found that out by running both against the
+> same data instead of reasoning about which should be better."
+
+Reproduce with `python src/calibrate_identity.py`.
 
 ---
 
@@ -137,12 +147,12 @@ Also try a nonsense barcode to show the error handling.
 ## 6. The research result (1 minute, slides or `docs/RESEARCH_REPORT.md`)
 
 > "I ran the guideline evaluation over 1,200 products. The system's picks meet
-> the guideline 99.2% of the time versus 50.2% for the original product.
+> the guideline 99.5% of the time versus 51.6% for the original product.
 >
 > But I want to be upfront: that number is partly circular, because I rank by
 > the same nutrient I then test against. The honest findings are different.
 > First, picking a *random* alternative from the same category gives you
-> nothing — 49.9%, basically identical to keeping what you had. So deliberate
+> nothing — 49.9%, within noise of keeping what you had. So deliberate
 > ranking is what helps. Second, only 0.5% of butters meet the saturated-fat
 > guideline at all, and the system still reliably finds them."
 

@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 from category_identity import (MACRO_FIELDS, MAX_COMPOSITION_DISTANCE,
-                               composition_distance, macro_profile)
+                               composition_distance, composition_mask,
+                               identity_mask, macro_profile)
 
 CATEGORY_DIR = Path(__file__).resolve().parent.parent / "data" / "categories"
 
@@ -102,6 +103,40 @@ def main() -> None:
     print("\nNote: these are the cost of the bound in isolation. In the "
           "recommender it\napplies to a pool the goal and ingredient filters "
           "have already narrowed.")
+
+    print("\n3. Why the taxonomy identity check is NOT on the path\n")
+    by_identity = identity_mask(oils, "Vegetable oils")
+    by_composition = composition_mask(oils, scanned.iloc[0])
+    print("   Marginal value on the known contaminants:\n")
+    print(f"   {'contaminant':50} {'identity':>10} {'composition':>12}")
+    for name in CONTAMINANTS:
+        match = oils.index[oils["product_name"] == name]
+        if not len(match):
+            continue
+        i = match[0]
+        print(f"   {name[:50]:50} "
+              f"{('REJECT' if not by_identity[i] else 'keeps'):>10} "
+              f"{('REJECT' if not by_composition[i] else 'keeps'):>12}")
+    print("\n   Identity rejects a subset of what composition rejects, so its")
+    print("   marginal contribution is zero. What it costs, per category:\n")
+    for path in sorted(CATEGORY_DIR.glob("*.parquet")):
+        df = pd.read_parquet(path)
+        if "main_category_en" not in df.columns:
+            continue
+        label = path.stem.replace("_", " ").capitalize()
+        rejected = ~identity_mask(df, label)
+        if not rejected.any():
+            print(f"   {label:20} rejects none")
+            continue
+        top = df.loc[rejected, "main_category_en"].value_counts().head(3)
+        examples = ", ".join(f"{n} x{c}" for n, c in top.items())
+        print(f"   {label:20} rejects {int(rejected.sum()):>5,}  ({examples})")
+    print("\n   Bifidus yogurts, Skyrs, Oat and Ghee are legitimate members of")
+    print("   the category they are rejected from. OFF files them on sibling")
+    print("   branches -- en:bifidus-yogurts sits under")
+    print("   en:fermented-dairy-desserts, not en:yogurts -- so descent from")
+    print("   the searched category is the wrong question to ask.")
+
 
 
 if __name__ == "__main__":

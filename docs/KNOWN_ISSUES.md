@@ -48,17 +48,15 @@ straws, almond butter and pistachio spread were all in the pool. The band
 also could not see the 32% of the oils category that records no energy at
 all.
 
-**What replaced it** (`src/category_identity.py`), two checks, because
-measurement showed neither alone is enough:
+**What replaced it** (`src/category_identity.py`): a *composition* check —
+mass fractions of fat and protein compared against the scanned product,
+bound at 0.10 mean absolute difference. It rejects all five contaminants.
 
-1. *Identity* — resolve the product's own `main_category_en` in OFF's
-   category taxonomy and require it to be the searched category or a
-   descendant. Catches almond butter (`en:nut-butters`), pistachio spread,
-   veggie straws and potato chips.
-2. *Composition* — mass fractions of fat and protein compared against the
-   scanned product, bound at 0.10 mean absolute difference. Catches the
-   seaweed, which check 1 cannot: OFF genuinely records its main category as
-   extra-virgin olive oil.
+A second, taxonomy-based *identity* check was built alongside it and
+**withdrawn after measurement** — it rejected ~3,300 legitimate products
+(1,973 yogurts, including 382 `Bifidus yogurts`) while rejecting nothing
+composition did not already reject. See RESEARCH_REPORT.md §3.5.1; the
+numbers reproduce with `python src/calibrate_identity.py`.
 
 **Still unvalidated.** The 0.10 bound is chosen, not derived. It excludes
 2.4% of vegetable oils, 0.4% of yogurts, 5.2% of breakfast cereals, 7.8% of
@@ -71,31 +69,38 @@ protein figure is corrupt, the composition check measures against a bad
 reference and can reject most of a legitimate category. Nothing currently
 detects that case.
 
-### 4b. Identity is skipped outside English without the taxonomy — **open**
+### 4b. Nothing checks a candidate's *category*, only its composition — **open**
 
-The identity check resolves `it:olio-extravergine-di-oliva` (146 products)
-and similar untranslated slugs through the taxonomy's 23-language names, but
-`de:öl`, `Олио`, `ro:ulei-de-măsline` and others still resolve to nothing.
-Those products are **kept**, deliberately — a naive "reject unless the name
-contains 'oil'" rule flags 609 products of which only ~100 are genuinely not
-oils, which would repeat the Arabic palm-oil failure in reverse. The cost is
-that for those products only the composition check applies.
+Since the identity check was withdrawn (above), a candidate is judged
+entirely on fat and protein. Two foods with similar macros are treated as
+interchangeable even when they are different kinds of product — margarine
+and butter, say. That is often fine and sometimes desirable, but it is not
+checked, and no replacement for the category signal currently exists.
+
+The known contaminants are all caught, but they were found by hand in one
+category. A product that is both miscategorised *and* macro-similar to the
+scanned product would pass unnoticed, and nothing would surface it.
 
 ### 5. Corrupted nutrient records — **mitigated**
 
-879 of 97,511 products (0.9%) carry at least one contradiction. They are
+1,054 of 97,511 products (1.1%) carry at least one contradiction. They are
 excluded from ranking on the affected nutrient only. Records whose energy is
 missing cannot be cross-checked, so some bad zeros certainly remain
 undetected.
 
-A fifth rule was added on 2026-10-27, once `fat_100g` was pulled into the
-category files: saturated fat cannot exceed total fat, and a product with
-≥20 g fat cannot credibly report exactly 0 g saturated fat. This catches 194
-records the energy rules structurally could not — 27 butters record 82 g fat
-beside 0 g saturated fat, which contradicts no energy total because the fat
-still accounts for the calories. Left unflagged they sorted to the top of a
-cardiovascular ranking *and* passed the off-goal check as "low saturated
-fat", so a corrupt record read as a clean bill of health.
+Two further rules were added on 2026-10-27, both only checkable once
+`fat_100g` was pulled into the category files:
+
+- **Saturated fat cannot exceed total fat**, and a product with ≥20 g fat
+  cannot credibly report exactly 0 g saturated fat. 194 records, which the
+  energy rules structurally could not see — 27 butters record 82 g fat
+  beside 0 g saturated fat, contradicting no energy total because the fat
+  still accounts for the calories. Left unflagged they sorted to the top of
+  a cardiovascular ranking *and* passed the off-goal check as "low saturated
+  fat", so a corrupt record read as a clean bill of health.
+- **Energy cannot exceed what the product's mass allows** (`fat × 5 + 400`
+  kcal per 100 g). 257 records. Found by the 6a evaluation rather than by
+  inspection — see RESEARCH_REPORT.md §3.3c.
 
 ---
 
@@ -108,15 +113,22 @@ fat rule narrowed the candidate pool. Results in
 `docs/RESEARCH_REPORT.md` §4 and `data/evaluation/evaluation_6a.json`.
 
 **The limitation to state out loud:** the system ranks by exactly the nutrient
-the guideline thresholds, so its 99.2% pooled rate is close to arithmetically
+the guideline thresholds, so its 99.5% pooled rate is close to arithmetically
 guaranteed and is *not* evidence of clinical validity. The informative results
-are that a random alternative is no better than the original (49.9% vs 50.2%),
-and that some categories barely comply at all (0.5% of butters meet the
-saturated-fat threshold).
+are that a random alternative is worth nothing (naive 49.9% vs original
+51.6% — a gap that has changed sign across all four runs and should be read
+as no difference), and that some categories barely comply at all (0.5% of
+butters meet the saturated-fat threshold).
 
-**The re-run lowered the system arm**, from 99.9% to 99.2%. Part of the old
-figure was corrupt records winning: 27 of the 48 butters that appeared to
-meet the saturated-fat guideline recorded 82 g fat beside 0 g saturated fat.
+**The pooled figures moved four times on 2026-10-27** (system 99.9 → 99.2 →
+99.2 → 99.5) with no change to the ranking logic — only to which records
+were trusted. Quote the structure, not the decimals. See
+RESEARCH_REPORT.md §4.0.
+
+**The re-runs moved the system arm** from 99.9% to 99.5%, dipping to 99.2%
+in between. Part of the original figure was corrupt records winning: 27 of
+the 48 butters that appeared to meet the saturated-fat guideline recorded
+82 g fat beside 0 g saturated fat.
 
 Per-100g thresholds also ignore serving size: 100 g of oil and 100 g of yogurt
 are not comparable acts of eating.

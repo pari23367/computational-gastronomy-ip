@@ -40,10 +40,17 @@ RENAME = {
 # are fried in it. fat_100g is the sharpest signal for whether a candidate is
 # actually a fat: a cooking oil is ~100 g/100 g, a crisp is ~35 g. Both feed
 # the identity gate in category_identity.py.
+#
+# serving_quantity (grams) exists so the app can show what a real portion
+# contains. Every threshold in this project is per 100 g, which the research
+# report has to apologise for: 100 g of oil and 100 g of yogurt are not
+# comparable acts of eating. Ranking still uses per-100 g -- the guideline
+# conversions are defined there -- but a displayed per-serving figure is
+# what a person can actually act on.
 USE_COLS = [
     "code", "product_name", "brands", "categories_en", "main_category_en",
     "ingredients_text", "ingredients_tags", "ingredients_analysis_tags",
-    "allergens_en", "countries_en",
+    "allergens_en", "countries_en", "serving_size", "serving_quantity",
     "sugars_100g", "salt_100g", "sodium_100g", "saturated-fat_100g",
     "fat_100g", "energy-kcal_100g", "proteins_100g",
 ]
@@ -108,7 +115,7 @@ def build(categories: list[str]) -> None:
                     lambda v: [x.strip() for x in v.split(",") if x.strip()])
         for col in ["sugars_100g", "salt_100g", "sodium_100g",
                     "saturated-fat_100g", "fat_100g", "energy-kcal_100g",
-                    "proteins_100g"]:
+                    "proteins_100g", "serving_quantity"]:
             df[col] = pd.to_numeric(df[col], errors="coerce")
         path = OUT_DIR / f"{slug(original)}.parquet"
         df.to_parquet(path, index=False)

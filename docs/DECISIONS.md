@@ -115,12 +115,18 @@ destructive. Four verdict levels are kept distinct: `ok`, `missing`,
 `suspicious_zero`, `implausible`. A suspicious zero never becomes a trusted
 measurement.
 
-*Updated 2026-10-27:* a fifth rule was added once `fat_100g` was pulled into
-the category files — saturated fat cannot exceed total fat, and a product
-with ≥20 g fat cannot credibly report exactly 0 g saturated fat. Every rule
-above reasons from energy, which is why none of them could see the 27
-butters recording 82 g fat beside 0 g saturated fat: the fat accounts for
-the calories, so nothing contradicts. Total **879 of 97,511 (0.9%)**.
+*Updated 2026-10-27:* two further rules were added once `fat_100g` was
+pulled into the category files. Every rule above reasons from energy, which
+is why none could see the 27 butters recording 82 g fat beside 0 g saturated
+fat — the fat accounts for the calories, so nothing contradicts.
+
+- *saturated fat vs total fat*: the part cannot exceed the whole, and ≥20 g
+  fat with exactly 0 g saturated fat is not credible.
+- *energy vs mass*: a product cannot supply more than `fat × 5 + 400` kcal
+  per 100 g. This is the flat 900 kcal cap generalised — that cap is this
+  bound at fat = 100.
+
+Total **1,054 of 97,511 (1.1%)**.
 
 ---
 

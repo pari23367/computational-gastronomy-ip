@@ -217,3 +217,28 @@ button.primary { margin-top: 20px; }
 
 .foot { color: var(--muted); font-size: .85rem; padding-bottom: 36px; }
 .foot a { color: var(--forest); }
+
+/* Off-goal demotion summary. Collapsed by default: it is context, not a
+   recommendation, and opening it shows products the ranking deliberately
+   placed last. */
+.demoted {
+  margin-top: 18px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fffdfa;
+}
+.demoted > summary {
+  padding: 13px 16px; cursor: pointer; font-size: .9rem; color: #7c2d12;
+  list-style: none;
+}
+.demoted > summary::-webkit-details-marker { display: none; }
+.demoted > summary::before { content: "▸ "; }
+.demoted[open] > summary::before { content: "▾ "; }
+.demoted > summary:hover { background: #fff6ef; border-radius: 12px; }
+.demoted-body { padding: 0 16px 16px; }
+.demoted-reasons {
+  margin: 0 0 10px; padding-left: 20px; font-size: .86rem; color: var(--muted);
+}
+.demoted-reasons li { margin: 3px 0; }
+.demoted-examples { margin-top: 12px; }
+
+.value .per { font-size: .72rem; color: var(--muted); line-height: 1.5; }
+.value .per.serving { color: var(--forest); }

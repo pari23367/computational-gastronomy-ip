@@ -204,3 +204,32 @@ def test_low_fat_product_may_genuinely_have_zero_saturated_fat():
                 "sugars_100g": 4.0})
     assert "fat_without_saturated_fat" not in q.flags
     assert q.is_rankable("saturated-fat_100g")
+
+
+def test_energy_cannot_exceed_what_the_mass_allows():
+    """Found by the 6a evaluation, not by inspection: "Olio di cocco"
+    records 9 g fat and 86 g protein -- a coconut oil with fat and protein
+    apparently swapped -- and every other rule passes it. 95 g of
+    macronutrients cannot yield 828 kcal whatever they are."""
+    q = assess({"fat_100g": 9.0, "proteins_100g": 86.0,
+                "energy-kcal_100g": 828.0, "sugars_100g": 0.0,
+                "saturated-fat_100g": 0.0})
+    assert "energy_exceeds_mass_ceiling" in q.flags
+    # Either number could be the wrong one, so neither is trusted.
+    assert not q.is_rankable("fat_100g")
+    assert not q.is_rankable("proteins_100g")
+
+
+def test_a_real_oil_sits_at_the_ceiling_without_breaching_it():
+    """The bound must not fire on the densest real food there is: pure fat
+    at 900 kcal/100 g is exactly where the ceiling lands."""
+    q = assess({"fat_100g": 100.0, "proteins_100g": 0.0,
+                "saturated-fat_100g": 90.0, "energy-kcal_100g": 900.0})
+    assert "energy_exceeds_mass_ceiling" not in q.flags
+    assert q.is_rankable("fat_100g")
+
+
+def test_ceiling_rule_leaves_ordinary_records_alone():
+    q = assess({"fat_100g": 3.5, "proteins_100g": 3.3, "sugars_100g": 4.7,
+                "saturated-fat_100g": 2.3, "energy-kcal_100g": 64.0})
+    assert q.flags == []

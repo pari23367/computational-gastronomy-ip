@@ -48,6 +48,14 @@ ENERGY_OVERSHOOT_FLOOR_KCAL = 20.0
 # allowance absorbs the rounding that makes a 0.1 g overshoot meaningless.
 SATURATED_FAT_TOLERANCE_G = 0.5
 
+# A product cannot provide more energy than its own mass allows. Fat gives
+# 9 kcal/g and nothing else gives more than 4, so with total fat known the
+# ceiling per 100 g is fat*9 + (100-fat)*4, i.e. fat*5 + 400. This is the
+# generalised form of the flat 900 kcal cap in PLAUSIBLE_MAX, which is just
+# this bound at fat=100.
+ENERGY_CEILING_BASE_KCAL = 400.0
+ENERGY_CEILING_PER_G_FAT = 5.0
+
 # Above this much total fat, an exact 0 g saturated fat is not credible --
 # every natural fat carries some. Below it, a true 0 is plausible, so the
 # rule stays silent rather than guessing. 20 g/100 g sits well above any
@@ -181,6 +189,27 @@ def assess(row) -> RecordQuality:
             if fields["saturated-fat_100g"] is Verdict.OK:
                 fields["saturated-fat_100g"] = Verdict.SUSPICIOUS_ZERO
 
+    # Rule 6 -- stated energy exceeds what this product's own mass could
+    # supply. Found by the 6a evaluation: "Olio di cocco" records 9 g fat
+    # and 86 g protein, which is a coconut oil with its fat and protein
+    # apparently swapped. Every rule above passes it -- the macros do not
+    # overshoot the energy, nothing is zero, salt agrees with sodium -- but
+    # 95 g of macronutrients cannot yield 828 kcal whatever they are.
+    #
+    # All macros are discredited together, not just the one that looks
+    # wrong. The record says fat 9 and protein 86; either could be the
+    # error, and guessing which would be the same mistake as trusting it.
+    # Leaving fat flagged but protein intact was tried and is worse: the
+    # composition reference then becomes "86% protein" and rejects every
+    # genuine oil, so the product still gets no alternatives.
+    if fat is not None and energy is not None and 0 <= fat <= 100:
+        ceiling = ENERGY_CEILING_PER_G_FAT * fat + ENERGY_CEILING_BASE_KCAL
+        if energy > ceiling * ENERGY_OVERSHOOT_TOLERANCE + ENERGY_OVERSHOOT_FLOOR_KCAL:
+            flags.append("energy_exceeds_mass_ceiling")
+            for f in ("fat_100g", "energy-kcal_100g", *MACRO_FIELDS):
+                if fields[f] is Verdict.OK:
+                    fields[f] = Verdict.IMPLAUSIBLE
+
     return RecordQuality(fields, flags)
 
 
@@ -239,6 +268,13 @@ def rankable_mask(df: pd.DataFrame, field: str) -> pd.Series:
     # Rule 5, mirroring assess(). Saturated fat exceeding total fat
     # discredits both figures; a substantially fatty product reporting
     # exactly 0 g saturated fat discredits only the saturated-fat figure.
+    # Rule 6, mirroring assess().
+    if field in ("fat_100g", "energy-kcal_100g", *MACRO_FIELDS):
+        fat_v = num["fat_100g"]
+        ceiling = ENERGY_CEILING_PER_G_FAT * fat_v + ENERGY_CEILING_BASE_KCAL
+        ok &= ~(fat_v.notna() & energy.notna() & (fat_v >= 0) & (fat_v <= 100) &
+                (energy > ceiling * ENERGY_OVERSHOOT_TOLERANCE + ENERGY_OVERSHOOT_FLOOR_KCAL))
+
     if field in ("fat_100g", "saturated-fat_100g"):
         fat, saturated = num["fat_100g"], num["saturated-fat_100g"]
         both_fats = fat.notna() & saturated.notna()

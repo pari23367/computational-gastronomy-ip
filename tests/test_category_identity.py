@@ -17,8 +17,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from category_identity import (  # noqa: E402
     MAX_COMPOSITION_DISTANCE, composition_distance, composition_mask,
-    identity_mask, is_within, load_taxonomy, macro_profile, resolve,
-    same_kind_mask,
+    identity_mask, is_within, load_taxonomy, macro_profile,
+    reference_profile, resolve, same_kind_mask,
 )
 from recommend import CATEGORY_DIR, NO_INGREDIENT_FILTER, recommend  # noqa: E402
 
@@ -212,11 +212,54 @@ def test_same_kind_mask_without_a_category_label_still_filters(oils):
     assert not composition_mask(pool, original).any()
 
 
-def test_same_kind_mask_combines_both_checks(oils):
+def test_same_kind_mask_filters_without_being_destructive(oils):
     original = oils[oils["code"] == COCONUT_OIL].iloc[0]
     combined = same_kind_mask(oils, original, "Vegetable oils")
     assert combined.sum() < len(oils), "guard excluded nothing at all"
     assert combined.sum() > len(oils) * 0.5, "guard excluded most of the category"
+
+
+def test_identity_check_is_not_on_the_recommendation_path():
+    """Regression guard for a check that was built, measured and removed.
+
+    Requiring a candidate's main_category_en to descend from the searched
+    category rejected 1,973 yogurts (382 of them `Bifidus yogurts`), 949
+    breakfast cereals and 264 butters, while rejecting nothing composition
+    did not already reject. OFF's taxonomy files bifidus yogurt under
+    `en:fermented-dairy-desserts`, not under `en:yogurts`, so descent is
+    the wrong question. If someone reconnects identity_mask to
+    same_kind_mask, this fails and that regression comes back.
+    """
+    pool = pd.DataFrame({
+        "main_category_en": ["Bifidus yogurts", "Skyrs"],
+        "fat_100g": [3.0, 0.2],
+        "proteins_100g": [4.0, 10.0],
+    })
+    original = pd.Series({"fat_100g": 3.2, "proteins_100g": 4.5})
+
+    # The identity check on its own would throw both away ...
+    assert not identity_mask(pool, "Yogurts").any()
+    # ... but a real yogurt must survive the guard the recommender uses.
+    assert same_kind_mask(pool, original, "Yogurts").iloc[0]
+
+
+def test_composition_alone_rejects_every_known_contaminant(oils):
+    """The reason identity could be dropped. Measured, not assumed --
+    src/calibrate_identity.py prints this same comparison."""
+    original = oils[oils["code"] == COCONUT_OIL].iloc[0]
+    kept = composition_mask(oils, original)
+    contaminants = [
+        "Organic Premium Roasted Seaweed - Extra Virgin Olive Oil",
+        "Regular Potato Chips",
+        "Veggie Straws Made With Avocado Oil",
+        "Smooth Almond Butter",
+        "Crema da pistacchio",
+    ]
+    for name in contaminants:
+        where = oils.index[oils["product_name"] == name]
+        if not len(where):
+            continue
+        assert not kept[where[0]], f"composition alone must reject {name}"
 
 
 def test_composition_mask_matches_rowwise(oils):
@@ -231,3 +274,37 @@ def test_composition_mask_matches_rowwise(oils):
         lambda row: (lambda d: d is None or d <= MAX_COMPOSITION_DISTANCE)(
             composition_distance(reference, macro_profile(row))), axis=1)
     assert int((fast != slow).sum()) == 0
+
+
+# ---- a corrupt scanned product must not condemn its whole category ----
+
+def test_reference_profile_drops_untrustworthy_fields():
+    """Every candidate is compared against this one record, so a bad value
+    here rejects a whole legitimate category rather than one product."""
+    # Saturated fat above total fat discredits both fat figures and nothing
+    # else. Energy is kept under the mass ceiling on purpose, so this
+    # isolates that rule rather than tripping several at once.
+    corrupt = pd.Series({"fat_100g": 10.0, "saturated-fat_100g": 30.0,
+                         "proteins_100g": 0.7, "energy-kcal_100g": 400.0})
+    assert "fat_100g" in macro_profile(corrupt)
+    assert "fat_100g" not in reference_profile(corrupt)
+    assert "proteins_100g" in reference_profile(corrupt)
+
+
+def test_reference_profile_keeps_a_sound_record_intact():
+    sound = pd.Series({"fat_100g": 82.0, "saturated-fat_100g": 52.0,
+                       "proteins_100g": 0.7, "energy-kcal_100g": 740.0})
+    assert reference_profile(sound) == macro_profile(sound)
+
+
+def test_corrupt_scanned_product_does_not_reject_its_own_category():
+    """A butter whose fat is recorded as 10 g must not make every real
+    butter look like a different kind of food. With no trustworthy field
+    left, the guard filters nothing rather than filtering on a reference it
+    knows is wrong."""
+    corrupt = pd.Series({"fat_100g": 10.0, "saturated-fat_100g": 50.0,
+                         "energy-kcal_100g": 740.0})  # also breaches the ceiling
+    butters = pd.DataFrame({"fat_100g": [82.0, 80.0, 83.0],
+                            "saturated-fat_100g": [52.0, 51.0, 53.0],
+                            "energy-kcal_100g": [740.0, 730.0, 745.0]})
+    assert composition_mask(butters, corrupt).all()

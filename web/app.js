@@ -209,7 +209,58 @@ function renderResults(data) {
     return;
   }
 
-  $("#results").innerHTML = data.results.map((r) => {
+  $("#results").innerHTML = data.results.map(resultCard).join("")
+    + demotedPanel(data);
+}
+
+/* Candidates good for the chosen goal but risky on another nutrient sort
+   below every clean one, so with thousands of candidates they never reach
+   the visible list. Summarising them here is the only way a user learns
+   they exist -- and the count is often the most informative thing on the
+   screen: for butter scanned against blood pressure, 2,428 alternatives
+   are held back for saturated fat. */
+function demotedPanel(data) {
+  const d = data.demoted;
+  if (!d || !d.total) return "";
+  const reasons = Object.entries(d.reasons)
+    .map(([why, n]) => `<li>${esc(why)} — <strong>${n.toLocaleString()}</strong></li>`)
+    .join("");
+  const examples = d.examples.length
+    ? `<div class="demoted-examples">
+         <p class="hint">The closest of them, shown only so you can see what was held back:</p>
+         ${d.examples.map(resultCard).join("")}
+       </div>`
+    : "";
+  return `
+    <details class="demoted">
+      <summary><strong>${d.total.toLocaleString()}</strong> other
+        ${d.total === 1 ? "alternative was" : "alternatives were"} ranked lower
+        because of a nutrient your goal does not cover</summary>
+      <div class="demoted-body">
+        <ul class="demoted-reasons">${reasons}</ul>
+        <p class="hint">These are still valid answers for
+          <strong>${esc(data.goal)}</strong>. They are placed last, not removed,
+          because the problem lies outside the goal you selected.</p>
+        ${examples}
+      </div>
+    </details>`;
+}
+
+/* Thresholds are per 100 g because that is where the guideline conversions
+   are defined, but nobody eats 100 g of oil. Showing the labelled serving
+   beside it costs nothing and stops the headline number being read as a
+   portion. Absent for most products -- OFF often records no serving. */
+function servingLine(r, driverField) {
+  const s = r.serving;
+  if (!s) return "";
+  const v = s.nutriments[driverField];
+  if (v === null || v === undefined) return "";
+  const label = s.label ? esc(s.label) : `${s.grams}g`;
+  return `<div class="per serving" title="Shown for scale only. Ranking and the health bands use the per-100g figure.">${v}g per serving (${label})</div>`;
+}
+
+function resultCard(r) {
+  {
     const reasons = r.reasons.map((x) => {
       // WARNING lines flag a nutrient outside the selected goal; CAVEAT
       // lines flag uncertainty in the goal's own evidence. Different
@@ -245,6 +296,8 @@ function renderResults(data) {
           </div>
           <div class="value">
             <div class="num">${r.driver_value === null ? "n/a" : r.driver_value + "g"}</div>
+            <div class="per">per 100g</div>
+            ${servingLine(r, data.driver_field)}
             ${delta}
           </div>
         </header>
@@ -253,7 +306,7 @@ function renderResults(data) {
         <p class="hint">${esc(evidence)}</p>
         <a class="srclink" href="${esc(r.source_url)}" target="_blank" rel="noopener">View on Open Food Facts ↗</a>
       </article>`;
-  }).join("");
+  }
 }
 
 /* ---------- wiring ---------- */

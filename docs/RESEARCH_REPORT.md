@@ -75,7 +75,8 @@ python src/audit_categories.py
 ```
 
 **784 of 97,511 products flagged (0.8%)** by these four rules; a fifth
-added later takes it to 879 (0.9%), see §3.3b. Candidate pools shrink only
+and a sixth take it to 1,054 (1.1%), see §3.3b and §3.3c. Candidate pools
+shrink only
 slightly (vegetable oils / cardiovascular: 17,649 → 17,487 rankable). Source
 values are never modified; verdicts are derived separately. Four states are
 kept distinct: `ok`, `missing`, `suspicious_zero`, `implausible`.
@@ -97,10 +98,48 @@ Pulling it makes a fifth cross-field check possible:
 | `fat_without_saturated_fat` | ≥20 g fat, exactly 0 g saturated fat |
 
 **194 further records flagged** (71 + 123), taking the total from 784 to
-**879 of 97,511 (0.9%)**. These matter more than their count suggests: a
+879; a sixth rule in §3.3c takes it to **1,054 of 97,511 (1.1%)**.
+
+These matter more than their count suggests: a
 0 g saturated-fat record sorts to the top of a cardiovascular ranking, and
 until this rule existed it also passed the off-goal safety check in §7b as
 "low saturated fat" — a corrupt record reading as a clean bill of health.
+
+### 3.3c A sixth rule, found by the evaluation rather than by inspection
+
+The 6a re-run reported, for the first time, a product the system could not
+serve at all: `8052440073177`, **"Olio di cocco" — 9 g fat, 86 g protein,
+828 kcal.** A coconut oil with its fat and protein apparently swapped.
+
+Every rule up to this point passes it. The macros do not overshoot the
+stated energy, nothing is zero, salt agrees with sodium, saturated fat does
+not exceed total fat. It is internally consistent in every way those rules
+can see. But 95 g of macronutrients cannot yield 828 kcal whatever they
+are, so:
+
+> A product cannot provide more energy than its own mass allows. Fat gives
+> 9 kcal/g and nothing else gives more than 4, so with total fat known the
+> ceiling per 100 g is `fat x 9 + (100 - fat) x 4`, which is `fat x 5 + 400`.
+
+This is the generalised form of the flat 900 kcal cap already in
+`PLAUSIBLE_MAX` — that cap is simply this bound evaluated at fat = 100.
+**257 further products flagged (0.26%)**, bringing the total to **1,054 of
+97,511 (1.1%)**. Pure fat at 900 kcal sits exactly on the ceiling and is
+not touched.
+
+All macros are discredited together rather than just the one that looks
+wrong. Flagging only fat was tried and is worse: the composition reference
+then becomes "86% protein", which rejects every genuine oil, and the
+product still gets no alternatives. The record says fat 9 and protein 86;
+either could be the error, and picking one would be the same mistake as
+trusting it.
+
+**Why this one is worth recording.** The five rules before it came from
+looking at data. This one came from the evaluation failing on a single
+product out of 1,200 and that failure being written down with its barcode
+rather than counted. `evaluate_6a.py` now records which products it cannot
+serve, not just how many — a count says the system failed, the code says
+whether it failed on junk or on something it should have handled.
 
 ### 3.4 A second, different bug
 
@@ -144,28 +183,74 @@ Regular Potato Chips → Snacks, Salty snacks, Crisps, Chips and fries,
 No amount of stricter string matching on our side can fix that; the tag is
 really there. Identity has to come from somewhere else.
 
-**Two checks, because measurement showed neither alone suffices.**
+**The fix is a composition check**: compare the candidate's mass fractions
+of fat and protein against the scanned product's. An oil is ~100 g fat per
+100 g; the seaweed is 50 g fat and 20 g protein; a crisp is ~35 g fat.
 
 | | seaweed | chips | veggie straws | almond butter | pistachio |
 |---|---|---|---|---|---|
-| taxonomy identity | ✗ | ✓ | ✓ | ✓ | ✓ |
 | composition | ✓ | ✓ | ✓ | ✓ | ✓ |
+| taxonomy identity *(not used)* | ✗ | ✗ | ✗ | ✓ | ✓ |
 
-1. **Identity.** `main_category_en` is OFF's single best guess at what the
-   product is. Resolve it in OFF's 14,774-node category taxonomy and require
-   it to be the searched category or a descendant. This misses the seaweed,
-   whose main category OFF records as extra-virgin olive oil.
-2. **Composition.** Mass fractions of fat and protein against the scanned
-   product. The seaweed is 50 g fat / 20 g protein against an oil's 100 / 0.
+### 3.5.1 A second check was built, measured, and withdrawn
 
-**The check has to walk the tree, not match text.** 146 products are filed
-under `it:olio-extravergine-di-oliva`, more under `de:öl`, `Олио`,
-`ro:ulei-de-măsline`. A rule rejecting names that do not contain "oil" flags
-609 products of which only ~100 are genuinely not oils — it would delete
-real alternatives in exactly the way the Arabic palm-oil bug missed them.
-The taxonomy carries each node's name in 23 languages, so the Italian slug
-resolves to `en:extra-virgin-olive-oils`. Slugs that still resolve to
-nothing are **kept**, not rejected.
+This correction is recorded rather than quietly removed, because the
+withdrawn check sounded more principled than the one that works.
+
+The original design paired composition with an **identity** check: resolve
+the product's own `main_category_en` in OFF's 14,774-node category taxonomy
+and require it to be the searched category or a descendant. An earlier
+version of this section claimed the two were complementary and published the
+table above with four ✓ in the identity row. **That table was wrong.**
+
+It was produced by asking `is_within(resolve(name), target)`, which is
+`False` for potato chips (`Groceries`) and veggie straws
+(`Veggie-straws`) — but those names resolve to *no taxonomy node at all*,
+and `identity_mask` deliberately **keeps** unresolvable categories rather
+than guessing. The deployed check therefore kept them. Running the two masks
+against each other, rather than reasoning about them, gives the real
+picture: composition rejects all five contaminants; identity rejects two,
+both of which composition also rejects. **Its marginal contribution was
+zero.**
+
+What it cost was not zero. Measured across all five categories instead of
+only the one it was built against:
+
+| category | rejected by identity | most common rejections |
+|---|---|---|
+| Yogurts | 1,973 | `Bifidus yogurts` ×382, `Kefir` ×81, `Skyrs` ×66 |
+| Breakfast cereals | 949 | `Oat` ×236, `Extruded flakes` ×85 |
+| Butters | 264 | `Ghee` ×98, `Butter fat` ×30 |
+| Chocolate spreads | 59 | `Hazelnut butters` ×15 |
+| Vegetable oils | 71 | `Margarines` ×4, `Whey powder` ×3 |
+
+Bifidus yogurt is yogurt. Ghee is butter. Oat is a breakfast cereal. The
+check was discarding ~3,300 legitimate alternatives.
+
+**The cause is structural, not a tuning problem.** OFF's taxonomy does not
+place `en:bifidus-yogurts` under `en:yogurts` — it sits under
+`en:fermented-dairy-desserts` — and `en:oat` sits under `en:cereal-grains`,
+not `en:breakfast-cereals`. A relaxed shared-ancestor rule was tried and
+fails too: `Extruded flakes` (legitimate) and `Almond butters` (contaminant)
+share exactly one ancestor with their target, and it is the same node,
+`en:plant-based-foods`. **A taxonomy encodes what a food is descended from,
+which is not the question "is this a reasonable substitute".**
+
+The generalisable point: the check that reads as more principled — real
+taxonomy, authoritative source, explainable rule — contributed nothing,
+while the crude one that just compares fat and protein did all the work.
+The difference was only visible by measuring both against the same data.
+
+The taxonomy resolution code is kept, because it is the evidence for this
+decision and `src/calibrate_identity.py` reproduces the comparison. Nothing
+in the recommendation path calls it.
+
+**A detail worth keeping from it.** Resolution had to walk the tree, not
+match text: 146 products are filed under `it:olio-extravergine-di-oliva`,
+more under `de:öl`, `Олио`, `ro:ulei-de-măsline`. A rule rejecting names
+that do not contain "oil" flags 609 products of which only ~100 are
+genuinely not oils — it would delete real alternatives in exactly the way
+the Arabic palm-oil bug missed them.
 
 **Two design errors found while building it**, both worth recording because
 both produced plausible-looking output:
@@ -175,7 +260,7 @@ both produced plausible-looking output:
   — `Organic virgin coconut oil` records 99.8 g fat with an inconsistent
   energy value, giving a fat share of 1.34 and the appearance of a different
   food. Mass fractions need no energy field at all.
-- *Sugar was in the identity profile.* Sugar is the axis producers vary
+- *Sugar was in the composition profile.* Sugar is the axis producers vary
   **within** a kind of food. Including it rejected 20.3% of chocolate
   spreads, disproportionately the low-sugar ones — the identity check was
   discarding exactly the alternatives the diabetes goal exists to surface.
@@ -205,40 +290,53 @@ driver nutrient falls in the goal's `low` band.
 
 | Category / goal | n | original | **system** | naive | no alt. |
 |---|---|---|---|---|---|
-| Breakfast cereals / hypertension | 80 | 48.8% | **100.0%** | 61.2% | 0 |
-| Breakfast cereals / diabetes | 80 | 30.0% | **100.0%** | 17.5% | 0 |
-| Breakfast cereals / cardiovascular | 80 | 55.0% | **100.0%** | 53.8% | 0 |
-| Butters / hypertension | 80 | 53.8% | **97.5%** | 51.2% | 0 |
-| Butters / diabetes | 80 | 100.0% | **100.0%** | 100.0% | 0 |
-| Butters / cardiovascular | 80 | 0.0% | **93.8%** | 0.0% | 0 |
+| Breakfast cereals / hypertension | 80 | 48.8% | **100.0%** | 52.5% | 0 |
+| Breakfast cereals / diabetes | 80 | 27.5% | **100.0%** | 17.5% | 0 |
+| Breakfast cereals / cardiovascular | 80 | 66.2% | **100.0%** | 46.2% | 0 |
+| Butters / hypertension | 80 | 57.5% | **97.5%** | 58.8% | 0 |
+| Butters / diabetes | 80 | 98.8% | **100.0%** | 98.8% | 0 |
+| Butters / cardiovascular | 80 | 0.0% | **97.5%** | 1.2% | 0 |
 | Chocolate spreads / hypertension | 80 | 91.2% | **100.0%** | 95.0% | 0 |
-| Chocolate spreads / diabetes | 80 | 3.8% | **100.0%** | 2.5% | 0 |
-| Chocolate spreads / cardiovascular | 80 | 3.8% | **96.2%** | 0.0% | 0 |
-| Vegetable oils / hypertension | 80 | 100.0% | **100.0%** | 100.0% | 0 |
+| Chocolate spreads / diabetes | 80 | 5.0% | **100.0%** | 1.2% | 0 |
+| Chocolate spreads / cardiovascular | 80 | 1.2% | **97.5%** | 2.5% | 0 |
+| Vegetable oils / hypertension | 80 | 100.0% | **100.0%** | 98.8% | 0 |
 | Vegetable oils / diabetes | 80 | 100.0% | **100.0%** | 100.0% | 0 |
-| Vegetable oils / cardiovascular | 80 | 1.2% | **100.0%** | 0.0% | 0 |
+| Vegetable oils / cardiovascular | 80 | 0.0% | **100.0%** | 0.0% | 0 |
 | Yogurts / hypertension | 80 | 97.5% | **100.0%** | 98.8% | 0 |
-| Yogurts / diabetes | 80 | 17.5% | **100.0%** | 27.5% | 0 |
-| Yogurts / cardiovascular | 80 | 51.2% | **100.0%** | 41.2% | 0 |
-| **POOLED** | **1200** | **50.2%** | **99.2%** | **49.9%** | **0** |
+| Yogurts / diabetes | 80 | 28.8% | **100.0%** | 28.8% | 0 |
+| Yogurts / cardiovascular | 80 | 51.2% | **100.0%** | 48.8% | 0 |
+| **POOLED** | **1200** | **51.6%** | **99.5%** | **49.9%** | **0** |
 
-### 4.0 This is a re-run, and the system column went down
+### 4.0 This was run four times in one day, and that is the result
 
-The figures above replace a run of 2026-10-15 that reported pooled
-**99.9%** for the system arm. The same-kind guard (§3.5) and the fat rule
-(§3.3b) both narrowed the candidate pool, so the comparison had to be
-repeated; `_eligible_pool` in `evaluate_6a.py` was updated in step, because
-a naive arm drawing from a wider pool than the system ranks would measure
-the difference between two pools rather than what the ranking contributes.
+Every re-run was forced by a change to which candidates the system ranks,
+and `_eligible_pool` in `evaluate_6a.py` was updated alongside each one — a
+naive arm drawing from a different pool than the system would measure the
+gap between two pools rather than what the ranking contributes.
 
-**The system arm fell from 99.9% to 99.2%, and that is the more trustworthy
-number.** Part of the old score was corrupt records winning: a butter
-recording 0 g saturated fat satisfies a saturated-fat guideline
-arithmetically. Butters / cardiovascular fell from 98.8% to 93.8% for
-exactly this reason.
+| run | original | system | naive | no alt. | what changed |
+|---|---|---|---|---|---|
+| 15 Oct | 49.8% | 99.9% | 49.9% | 0 | — |
+| 27 Oct (a) | 50.2% | 99.2% | 49.9% | 0 | same-kind guard; fat-vs-saturated-fat rule |
+| 27 Oct (b) | 50.8% | 99.2% | 52.0% | **1** | taxonomy identity check withdrawn (§3.5.1) |
+| 27 Oct (c) | 51.6% | 99.5% | 49.9% | 0 | mass-ceiling rule (§3.3c) |
 
-The `no alternative found` column is still 0 in all 15 cells, so neither new
-filter made any scanned product unservable.
+**Read this table before quoting any single figure from the one above it.**
+
+The system arm moved 99.9 → 99.2 → 99.2 → 99.5 and the original arm 49.8 →
+51.6, on the same 1,200 products with the same seed. Nothing in the ranking
+logic changed across these runs. What changed was which records were
+trusted, and that moved the headline by more than half a point in both
+directions.
+
+The stable findings are the ones that survived all four runs: the system
+arm is near-100% and arithmetically close to guaranteed; the naive arm is
+indistinguishable from the original; and a handful of categories barely
+comply at all. **The decimal places are not a result.**
+
+Run (b) is the one worth keeping in view. It is the only run where a
+product could not be served at all, and chasing that single failure is what
+produced the mass-ceiling rule — which is why run (c) exists.
 
 ### 4.1 What this does and does not show
 
@@ -250,11 +348,14 @@ clinical validity.**
 
 **The genuinely informative results:**
 
-1. **A random alternative is no better than keeping your product**
-   (naive 49.9% vs original 50.2%). Choosing deliberately is what helps, not
-   switching products per se. This is the honest baseline comparison, and it
-   isolates what the ranking contributes. It is also the one headline figure
-   the re-run left essentially unchanged.
+1. **A random alternative is worth nothing** (naive 49.9% vs original
+   51.6%). Choosing deliberately is what helps, not switching per se. This
+   isolates what the ranking contributes rather than what the category does.
+
+   The gap is ~1.7 points and it has **changed sign across the four runs**
+   (−0.1, +0.3, −1.2, +1.7). Report this as "no meaningful difference
+   between keeping your product and picking a random one from the same
+   category", which is what the data supports. Do not report the direction.
 
 2. **Some categories almost entirely fail a guideline.** Only **0.5% of
    butters (21 of 4,086)** meet the saturated-fat threshold; chocolate
@@ -262,7 +363,7 @@ clinical validity.**
    findings about the food supply, independent of our ranking.
 
 3. **Half of the apparently-compliant butters were corrupt records.** The
-   previous run put butter compliance at 1.2% (48 of 4,136). Adding the
+   15 October run put butter compliance at 1.2% (48 of 4,136). Adding the
    fat-vs-saturated-fat rule (§3.3b) removed 27 of those 48 — records
    claiming 82 g fat beside 0 g saturated fat. A product that reports no
    saturated fat satisfies a saturated-fat guideline arithmetically, so
@@ -271,18 +372,29 @@ clinical validity.**
    auditing the instrument moved the number more than any new experiment.
 
 4. **The system still finds the rare compliant options.** For butters /
-   cardiovascular the median original is 55.0 g saturated fat and the median
+   cardiovascular the median original is 54.0 g saturated fat and the median
    recommendation 0.11 g, drawn from the 0.5% that genuinely comply. The
    previous run reported a median recommendation of 0.0 g — which was the
    corrupt records.
 
-5. **It is not 100% everywhere.** Butters / cardiovascular reaches 93.8% and
-   chocolate spreads / cardiovascular 96.2%. The shortfall grew once corrupt
+5. **It is not 100% everywhere.** Butters / cardiovascular and chocolate
+   spreads / cardiovascular both reach 97.5%. The shortfall grew once corrupt
    zeros stopped counting as compliant, which is evidence the measurement is
    real rather than hard-coded.
 
-6. **An alternative was always found** (`no alt.` = 0 across all 1,200),
-   before and after the new filters.
+6. **One product could not be served, and fixing that produced §3.3c.**
+   `no alt.` was 0 in every cell until run (b), where it reached 1 in
+   vegetable oils / hypertension. Because `evaluate_6a.py` had just been
+   changed to record *which* product rather than only how many, the failure
+   could be opened: `8052440073177`, a coconut oil recording 9 g fat and
+   86 g protein. The composition guard was comparing every candidate
+   against a reference that was nonsense.
+
+   That single row is what produced the mass-ceiling rule, after which the
+   product is served normally and the column returns to 0. A count would
+   have said "the guard is slightly too strict"; the barcode said "the
+   guard is working and the record is broken". Those call for opposite
+   fixes.
 
 ### 4.2 Limitations
 
@@ -444,7 +556,7 @@ See KNOWN_ISSUES.md #16.
 ## 8. Engineering verification
 
 ```
-pytest tests/ -q        ->  102 passed
+pytest tests/ -q        ->  116 passed
 ```
 
 Coverage includes the coconut-oil regression, genuine zeros that must
@@ -472,7 +584,7 @@ the behaviour the rest of these tests describe.
 
 **What is established.**
 Deterministic recommendation works and is reproducible. Data-quality
-safeguards catch real corruption without discarding valid data (0.9% flagged).
+safeguards catch real corruption without discarding valid data (1.1% flagged).
 Multilingual ingredient matching is fixed and tested. Flavour tie-breaking
 works and provably never overrides health.
 

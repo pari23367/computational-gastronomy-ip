@@ -9,31 +9,28 @@ veggie straws, almond butter, pistachio spread and roasted seaweed all sit
 in there, and the old energy-ratio guard let them through -- scanning a
 900 kcal oil accepted anything from 450 to 1800 kcal, which is most snacks.
 
-Two independent checks, because neither alone is enough (measured on the
-five known contaminants):
+**The check that survived is composition**: compare the candidate's
+macronutrient make-up against the scanned product's. A cooking oil is ~100 g
+fat per 100 g; roasted seaweed is 50 g fat and 20 g protein; a crisp is
+~35 g fat. That separates them, and it needs no category metadata at all.
 
-1. **Identity.** Use `main_category_en` -- OFF's single best guess at what
-   the product *is* -- and ask whether that category is the requested one or
-   a descendant of it, walking the real taxonomy tree. Catches almond butter
-   (`en:nut-butters`), pistachio spread, veggie straws and potato chips.
+This module also contains a taxonomy-based identity check -- resolve the
+product's own `main_category_en` and require it to sit under the searched
+category. It was built first and it is **not on the recommendation path**,
+because measuring it across all five categories rather than the one it was
+designed against showed it rejected ~3,300 legitimate products while
+catching nothing composition did not already catch. `same_kind_mask` carries
+the full numbers, and `calibrate_identity.py` reproduces them. The functions
+are kept because they are the evidence for that decision and because
+resolving an OFF category to a taxonomy node is independently useful.
 
-2. **Composition.** Compare the candidate's macronutrient profile against
-   the scanned product's. Catches roasted seaweed, which check 1 cannot:
-   OFF genuinely records its main category as extra-virgin olive oil, but it
-   is 50 g fat / 20 g protein against a real oil's ~92 g / ~0 g.
-
-Why the identity check walks the tree instead of matching text. 146 products
-sit under the untranslated slug `it:olio-extravergine-di-oliva`, and more
-under `de:öl`, `Олио` and `ro:ulei-de-măsline`. A rule like "reject unless
-the category name contains 'oil'" flags 609 products, of which only ~100 are
-genuinely not oils -- it would delete real candidates in exactly the way the
-Arabic palm-oil bug missed them. The taxonomy carries each node's name in 23
-languages, so those slugs resolve back to their canonical node instead.
-
-An unresolvable category is **kept**, not rejected, and left to the
-composition check. Absence of evidence is not evidence of mismatch, and the
-measurement above shows that guessing from the name is how good products get
-thrown away.
+A note on why resolution works by tree and not by text, since it is the
+non-obvious part: 146 products sit under the untranslated slug
+`it:olio-extravergine-di-oliva`, and more under `de:öl`, `Олио` and
+`ro:ulei-de-măsline`. A rule like "reject unless the category name contains
+'oil'" flags 609 products, of which only ~100 are genuinely not oils -- it
+would delete real candidates in exactly the way the Arabic palm-oil bug
+missed them.
 """
 import json
 import re
@@ -42,6 +39,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
+
+from data_quality import assess
 
 TAXONOMY_PATH = Path(__file__).resolve().parent.parent / "data" / "taxonomy" / "categories.json"
 
@@ -88,6 +87,27 @@ def load_taxonomy() -> dict[str, Any]:
         return {}
     with TAXONOMY_PATH.open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def taxonomy_status() -> dict[str, Any]:
+    """Whether the identity half of the guard is actually running.
+
+    Without `data/taxonomy/categories.json`, `resolve()` returns None for
+    every input, `identity_mask` passes every row, and almond butter is a
+    valid alternative to olive oil again -- with nothing raised and nothing
+    logged. That is the worst kind of failure: the system keeps answering,
+    just worse. Callers surface this so a missing download is visible rather
+    than silently halving the guard.
+    """
+    taxonomy = load_taxonomy()
+    return {
+        "available": bool(taxonomy),
+        "categories": len(taxonomy),
+        "path": str(TAXONOMY_PATH),
+        "hint": None if taxonomy else
+                "Run: python src/download_taxonomy.py -- without it, "
+                "candidates are only checked by composition, not by category.",
+    }
 
 
 def normalize(text: str) -> str:
@@ -270,6 +290,26 @@ def macro_profile(row) -> dict[str, float]:
     return profile
 
 
+def reference_profile(original) -> dict[str, float]:
+    """The scanned product's macro profile, with untrustworthy fields dropped.
+
+    Every candidate is measured against this one record, so a corrupt value
+    here is worse than a corrupt value anywhere else: it does not produce
+    one bad recommendation, it silently rejects a whole legitimate category.
+    A butter recording 0 g fat would make every real butter look like a
+    different kind of food.
+
+    `data_quality.assess` already decides which of a record's fields can be
+    trusted, so the reference is built only from the fields it clears. If
+    that leaves nothing, callers fall back to comparing nothing at all,
+    which keeps every candidate -- the right outcome, since the alternative
+    is filtering on a reference known to be wrong.
+    """
+    quality = assess(original)
+    return {field: value for field, value in macro_profile(original).items()
+            if quality.is_rankable(field)}
+
+
 def composition_distance(a: dict[str, float], b: dict[str, float]) -> Optional[float]:
     """Mean absolute difference over the components both profiles have.
 
@@ -291,7 +331,9 @@ def composition_mask(pool: pd.DataFrame, original,
     """
     if not len(pool):
         return pd.Series(True, index=pool.index)
-    reference = macro_profile(original)
+    # reference_profile, not macro_profile: a corrupt figure on the scanned
+    # product would otherwise reject every genuine member of its category.
+    reference = reference_profile(original)
     if not reference:
         return pd.Series(True, index=pool.index)
 
@@ -319,5 +361,37 @@ def composition_mask(pool: pd.DataFrame, original,
 
 def same_kind_mask(pool: pd.DataFrame, original, category_label: str,
                    max_distance: float = MAX_COMPOSITION_DISTANCE) -> pd.Series:
-    """Both checks together. A candidate must fail neither to survive."""
-    return identity_mask(pool, category_label) & composition_mask(pool, original, max_distance)
+    """Is this candidate the same kind of food as the scanned product?
+
+    **Composition only.** `identity_mask` was part of this and was removed
+    after it was measured across all five categories rather than only the
+    one it was built against.
+
+    What the measurement showed, reproducible with
+    `python src/calibrate_identity.py`:
+
+    - On the five known contaminants in the oils file, composition rejects
+      all five. Identity rejects two -- almond butter and pistachio spread
+      -- and composition rejects those as well. Identity *keeps* the potato
+      chips, the veggie straws and the seaweed, because the first two
+      resolve to no taxonomy node at all and unresolvable categories are
+      deliberately kept. Its marginal contribution was zero.
+    - Against that, it rejected ~3,300 legitimate products: 1,973 yogurts
+      (including 382 `Bifidus yogurts` and 66 `Skyrs`), 949 breakfast
+      cereals (236 `Oat`, 85 `Extruded flakes`), 264 butters (98 `Ghee`).
+
+    The cause is structural, not a tuning problem. OFF's taxonomy does not
+    place `en:bifidus-yogurts` under `en:yogurts` -- it sits under
+    `en:fermented-dairy-desserts` -- and `en:oat` sits under
+    `en:cereal-grains`, not `en:breakfast-cereals`. A relaxed
+    shared-ancestor rule was tried and does not separate the two groups
+    either: `Extruded flakes` (legitimate) and `Almond butters`
+    (contaminant) share exactly the same ancestor, `en:plant-based-foods`.
+    The taxonomy encodes what a food *is descended from*, which is not the
+    same question as whether it is a reasonable substitute.
+
+    The taxonomy functions above are kept because they are what produced
+    this finding and `calibrate_identity.py` reproduces it, but nothing in
+    the recommendation path calls `identity_mask`.
+    """
+    return composition_mask(pool, original, max_distance)

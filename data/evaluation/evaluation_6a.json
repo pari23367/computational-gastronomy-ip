@@ -11,6 +11,7 @@
       "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 5960,
         "driver_untrustworthy": 50
@@ -30,9 +31,9 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 49,
-          "pct": 61.2,
-          "median": 0.0609
+          "satisfying": 42,
+          "pct": 52.5,
+          "median": 0.08
         }
       }
     },
@@ -44,16 +45,17 @@
       "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 5052,
-        "driver_untrustworthy": 75
+        "driver_untrustworthy": 161
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 24,
-          "pct": 30.0,
-          "median": 14.5
+          "satisfying": 22,
+          "pct": 27.5,
+          "median": 16.0
         },
         "system": {
           "n": 80,
@@ -65,7 +67,7 @@
           "n": 80,
           "satisfying": 14,
           "pct": 17.5,
-          "median": 16.835
+          "median": 16.15
         }
       }
     },
@@ -77,16 +79,17 @@
       "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 5219,
-        "driver_untrustworthy": 95
+        "driver_untrustworthy": 183
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 44,
-          "pct": 55.0,
-          "median": 1.315
+          "satisfying": 53,
+          "pct": 66.2,
+          "median": 1.0672
         },
         "system": {
           "n": 80,
@@ -96,9 +99,9 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 43,
-          "pct": 53.8,
-          "median": 1.35
+          "satisfying": 37,
+          "pct": 46.2,
+          "median": 1.7272
         }
       }
     },
@@ -110,6 +113,7 @@
       "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 2053,
         "driver_untrustworthy": 9
@@ -117,9 +121,9 @@
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 43,
-          "pct": 53.8,
-          "median": 0.12
+          "satisfying": 46,
+          "pct": 57.5,
+          "median": 0.04
         },
         "system": {
           "n": 80,
@@ -129,9 +133,9 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 41,
-          "pct": 51.2,
-          "median": 0.12
+          "satisfying": 47,
+          "pct": 58.8,
+          "median": 0.04
         }
       }
     },
@@ -143,15 +147,16 @@
       "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 1754,
-        "driver_untrustworthy": 27
+        "driver_untrustworthy": 36
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 80,
-          "pct": 100.0,
+          "satisfying": 79,
+          "pct": 98.8,
           "median": 0.6
         },
         "system": {
@@ -162,8 +167,8 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 80,
-          "pct": 100.0,
+          "satisfying": 79,
+          "pct": 98.8,
           "median": 0.6
         }
       }
@@ -176,28 +181,29 @@
       "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 1721,
-        "driver_untrustworthy": 50
+        "driver_untrustworthy": 59
       },
       "arms": {
         "original": {
           "n": 80,
           "satisfying": 0,
           "pct": 0.0,
-          "median": 55.0
+          "median": 54.0
         },
         "system": {
           "n": 80,
-          "satisfying": 75,
-          "pct": 93.8,
+          "satisfying": 78,
+          "pct": 97.5,
           "median": 0.1094
         },
         "naive": {
           "n": 80,
-          "satisfying": 0,
-          "pct": 0.0,
-          "median": 53.45
+          "satisfying": 1,
+          "pct": 1.2,
+          "median": 55.0
         }
       }
     },
@@ -209,6 +215,7 @@
       "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 730,
         "driver_untrustworthy": 0
@@ -218,7 +225,7 @@
           "n": 80,
           "satisfying": 73,
           "pct": 91.2,
-          "median": 0.0414
+          "median": 0.0428
         },
         "system": {
           "n": 80,
@@ -242,16 +249,17 @@
       "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 653,
-        "driver_untrustworthy": 8
+        "driver_untrustworthy": 12
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 3,
-          "pct": 3.8,
-          "median": 50.0
+          "satisfying": 4,
+          "pct": 5.0,
+          "median": 49.0
         },
         "system": {
           "n": 80,
@@ -261,8 +269,8 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 2,
-          "pct": 2.5,
+          "satisfying": 1,
+          "pct": 1.2,
           "median": 49.0
         }
       }
@@ -275,28 +283,29 @@
       "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 658,
-        "driver_untrustworthy": 18
+        "driver_untrustworthy": 22
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 3,
-          "pct": 3.8,
+          "satisfying": 1,
+          "pct": 1.2,
           "median": 6.6
         },
         "system": {
           "n": 80,
-          "satisfying": 77,
-          "pct": 96.2,
+          "satisfying": 78,
+          "pct": 97.5,
           "median": 0.6
         },
         "naive": {
           "n": 80,
-          "satisfying": 0,
-          "pct": 0.0,
-          "median": 6.1
+          "satisfying": 2,
+          "pct": 2.5,
+          "median": 7.35
         }
       }
     },
@@ -308,6 +317,7 @@
       "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 9625,
         "driver_untrustworthy": 142
@@ -327,8 +337,8 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 80,
-          "pct": 100.0,
+          "satisfying": 79,
+          "pct": 98.8,
           "median": 0.0
         }
       }
@@ -341,9 +351,10 @@
       "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 9051,
-        "driver_untrustworthy": 220
+        "driver_untrustworthy": 284
       },
       "arms": {
         "original": {
@@ -374,16 +385,17 @@
       "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 8714,
-        "driver_untrustworthy": 172
+        "driver_untrustworthy": 235
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 1,
-          "pct": 1.2,
-          "median": 13.0
+          "satisfying": 0,
+          "pct": 0.0,
+          "median": 13.5167
         },
         "system": {
           "n": 80,
@@ -395,7 +407,7 @@
           "n": 80,
           "satisfying": 0,
           "pct": 0.0,
-          "median": 13.9
+          "median": 14.0
         }
       }
     },
@@ -407,6 +419,7 @@
       "daily_budget_source": "DASH lower sodium target, NIH/NHLBI",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 4957,
         "driver_untrustworthy": 55
@@ -416,7 +429,7 @@
           "n": 80,
           "satisfying": 78,
           "pct": 97.5,
-          "median": 0.0435
+          "median": 0.044
         },
         "system": {
           "n": 80,
@@ -428,7 +441,7 @@
           "n": 80,
           "satisfying": 79,
           "pct": 98.8,
-          "median": 0.048
+          "median": 0.046
         }
       }
     },
@@ -440,16 +453,17 @@
       "daily_budget_source": "WHO stricter free-sugar target (<5% of energy)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 3648,
-        "driver_untrustworthy": 160
+        "driver_untrustworthy": 170
       },
       "arms": {
         "original": {
           "n": 80,
-          "satisfying": 14,
-          "pct": 17.5,
-          "median": 11.0
+          "satisfying": 23,
+          "pct": 28.8,
+          "median": 9.65
         },
         "system": {
           "n": 80,
@@ -459,9 +473,9 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 22,
-          "pct": 27.5,
-          "median": 10.0
+          "satisfying": 23,
+          "pct": 28.8,
+          "median": 10.9
         }
       }
     },
@@ -473,16 +487,17 @@
       "daily_budget_source": "AHA saturated-fat target (<6% of calories)",
       "n": 80,
       "no_alternative_found": 0,
+      "no_alternative_codes": [],
       "exclusions": {
         "no_driver_value": 4124,
-        "driver_untrustworthy": 195
+        "driver_untrustworthy": 205
       },
       "arms": {
         "original": {
           "n": 80,
           "satisfying": 41,
           "pct": 51.2,
-          "median": 1.5
+          "median": 1.35
         },
         "system": {
           "n": 80,
@@ -492,9 +507,9 @@
         },
         "naive": {
           "n": 80,
-          "satisfying": 33,
-          "pct": 41.2,
-          "median": 1.9
+          "satisfying": 39,
+          "pct": 48.8,
+          "median": 1.65
         }
       }
     }
