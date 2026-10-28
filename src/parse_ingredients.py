@@ -19,7 +19,7 @@ from pathlib import Path
 
 import instructor
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, RateLimitError
 
 from schema import ParsedIngredientList
 
@@ -35,7 +35,14 @@ MODEL = "openai/gpt-oss-120b"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 GROUND_TRUTH_PATH = PROJECT_ROOT / "data" / "ground_truth" / "chocolate_spreads_ground_truth.json"
 OUTPUT_PATH = PROJECT_ROOT / "data" / "ground_truth" / "parser_output.json"
-REQUEST_DELAY_SECONDS = 1.0
+REQUEST_DELAY_SECONDS = 2.0
+
+# Rate-limit backoff, matching baseline_freeform.py. Without it this script
+# recorded a 429 as a parse failure, which made the 6b comparison unfair in a
+# way that looked like a result: on a weaker model the schema-locked side lost
+# 4 of 26 records to rate limits while the free-form side retried and kept all
+# 26, so the two arms were scored over different record sets.
+MAX_ATTEMPTS = 6
 
 # Deliberately strict about not inventing anything -- this prompt's whole job
 # is to be tested against the ground truth's hallucination cases (5 garbage
@@ -111,20 +118,31 @@ def main():
         code = record["parsed"]["code"]
         raw_text = record["raw_text"]
         print(f"[{i}/{len(records)}] Parsing {code}...")
-        try:
-            parsed = parse_one(client, code, raw_text, model=args.model)
-            results.append({
-                "code": code, "raw_text": raw_text,
-                "parser_output": parsed.model_dump(), "error": None,
-            })
-        except Exception as e:
-            print(f"  ERROR: {e}")
-            results.append({"code": code, "raw_text": raw_text, "parser_output": None, "error": str(e)})
+        parsed, error = None, None
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                parsed = parse_one(client, code, raw_text, model=args.model)
+                error = None
+                break
+            except RateLimitError:
+                wait = 10 * attempt
+                print(f"    rate limited, sleeping {wait}s (attempt {attempt}/{MAX_ATTEMPTS})")
+                time.sleep(wait)
+                error = f"rate limited after {attempt} attempts"
+            except Exception as e:
+                print(f"  ERROR: {e}")
+                error = str(e)
+                break
+        results.append({
+            "code": code, "raw_text": raw_text,
+            "parser_output": parsed.model_dump() if parsed is not None else None,
+            "error": error,
+        })
         time.sleep(REQUEST_DELAY_SECONDS)
 
-    OUTPUT_PATH.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    args.out.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     n_ok = sum(1 for r in results if r["error"] is None)
-    print(f"\nParsed {n_ok}/{len(results)} successfully -> {OUTPUT_PATH}")
+    print(f"\nParsed {n_ok}/{len(results)} successfully -> {args.out}")
 
 
 if __name__ == "__main__":

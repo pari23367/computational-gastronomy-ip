@@ -9,6 +9,7 @@ to judge rather than trusted blindly.
 Usage:
     python src/compare_baseline.py
 """
+import argparse
 import json
 import re
 import sys
@@ -89,9 +90,19 @@ def pct(n, d):
 
 
 def main():
+    # Both inputs are overridable so the same comparison can be run against a
+    # weaker model's outputs. RESEARCH_REPORT §5.2 records that schema-locking
+    # beat free-form by only 1-4 items out of 166 on one run of one model, and
+    # says a weaker model would be a fairer test.
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--parser", type=Path, default=PARSER_OUTPUT_PATH)
+    ap.add_argument("--baseline", type=Path, default=BASELINE_PATH)
+    args = ap.parse_args()
+
     gt = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
-    parser = {r["code"]: r for r in json.loads(PARSER_OUTPUT_PATH.read_text(encoding="utf-8"))}
-    baseline = {r["code"]: r for r in json.loads(BASELINE_PATH.read_text(encoding="utf-8"))}
+    parser = {r["code"]: r for r in json.loads(args.parser.read_text(encoding="utf-8"))}
+    baseline = {r["code"]: r for r in json.loads(args.baseline.read_text(encoding="utf-8"))}
+    print(f"schema-locked: {args.parser.name}   free-form: {args.baseline.name}")
 
     variants = {"schema-locked": [], "free-form strict": [], "free-form naive": []}
     skipped = []

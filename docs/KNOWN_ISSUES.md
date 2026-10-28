@@ -157,11 +157,20 @@ disagreed with the ground truth in the same places:
   parsers merged what the ground truth separates.
 - The two "ambiguous garbage" records (Becel, "octopus").
 
-### 8. The free-form baseline result is weak — **open**
+### 8. The free-form baseline is weak, and the weaker-model test falsified it — **open**
 
 Schema-locked beat free-form by 1–4 items out of 166, on one run of one model.
-That is a lean, not a demonstrated result. A weaker model or harder test set
-would be a fairer test; neither has been run.
+That is a lean, not a demonstrated result.
+
+**The weaker-model test has now been run and it contradicts the prediction
+this item used to make.** On `gpt-oss-20b` the schema-locked advantage
+disappears: level with a strict free-form prompt on extra items (3.2% vs
+3.1%) and clearly worse on missed ones (3.2% vs 1.3%). It still beats a
+*naive* prompt, so constraint helps against an unguided request but not
+against a well-written one. See RESEARCH_REPORT.md §5.2b.
+
+A harder test set has still not been tried, and one record is lost to API
+rate limits, so this runs over 20 clean records rather than 21.
 
 ### 9. No Arabic ground-truth coverage — **open**
 

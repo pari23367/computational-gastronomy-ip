@@ -516,6 +516,55 @@ advantage is structural: free-form turned a `contains:` allergen *sentence*
 into ingredient entries, which the schema prevents by giving allergen
 statements their own field.
 
+### 5.2b The weaker-model test, and the prediction it falsified
+
+§5.2 said a weaker model would be a fairer test and that *"the gap would
+likely widen with one."* That prediction has now been tested and **it is
+wrong.**
+
+`openai/gpt-oss-20b` is the same family as the default at a sixth the size,
+which varies capability while holding family, training and tokenizer
+constant. Reproduce with:
+
+```
+python src/parse_ingredients.py  --model openai/gpt-oss-20b --out data/ground_truth/parser_output_20b.json
+python src/baseline_freeform.py  --model openai/gpt-oss-20b --out data/ground_truth/baseline_output_20b.json
+python src/compare_baseline.py   --parser data/ground_truth/parser_output_20b.json                                  --baseline data/ground_truth/baseline_output_20b.json
+```
+
+Strict scoring, extra / missed items:
+
+| | schema-locked | free-form (strict) | free-form (naive) |
+|---|---|---|---|
+| **120b** (166 items) | **1.2% / 1.2%** | 1.8% / 2.4% | 3.6% / 2.4% |
+| **20b** (157 items) | 3.2% / 3.2% | **3.1% / 1.3%** | 5.5% / 1.9% |
+
+**On the weaker model the schema-locked advantage disappears.** Against a
+carefully written free-form prompt it is level on extra items and clearly
+worse on missed ones. It still beats the *naive* prompt on extra items
+(3.2% vs 5.5%), so constraint helps against an unguided request — but not
+against a good one, and not more as the model gets weaker.
+
+Absolute error roughly triples on the smaller model (1.2% → 3.2%), which is
+expected and is not the point. The point is the *ordering* between arms,
+which reverses.
+
+**A methodological failure found while running this, worth recording
+because the flawed version produced a cleaner-looking answer.** The first
+run showed free-form beating schema-locked by a wide margin. The cause was
+not the models: `baseline_freeform.py` had rate-limit backoff and
+`parse_ingredients.py` did not, so when the API throttled, the free-form arm
+retried and kept all 26 records while the schema-locked arm recorded a
+failure and lost 4. The two arms were scored over **different record sets**
+— 17 clean records against 21. Matching the backoff and re-running produced
+the table above. An asymmetry in error handling between two arms of a
+benchmark is indistinguishable from a result until you look.
+
+**Limitations.** One run per cell. One record (`4099100146066`) is still lost
+to rate limits, so this is 20 clean records, not 21. The ground truth is the
+same unverified set §5.3 bounds. This falsifies a prediction; it does not
+establish the converse.
+
 ### 5.3 How much of this rests on two judgement calls
 
 Independent review was not available, so the next best thing was done:

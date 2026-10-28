@@ -88,6 +88,9 @@ python src/sensitivity_6b.py                    # what 6b rests on (§5.3)
   ingredients (strict); 0/164 percentage errors; 0/164 allergen-flag errors.
   The ingredient-level figures are unaffected by the two disputed ground-truth
   labels; the 92% depends on them entirely (RESEARCH_REPORT §5.3).
+- **6b weaker-model test:** run on gpt-oss-20b and the schema-locked
+  advantage does not survive — §5.2's prediction that the gap would widen is
+  falsified (§5.2b).
 - **Multilingual:** exact-tag matching would miss ~38% of palm-oil products;
   family matching fixes it.
 
